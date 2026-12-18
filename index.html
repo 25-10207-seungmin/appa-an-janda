@@ -60,7 +60,28 @@
     <div class="sidebar-bottom">카메라 분석은 브라우저에서 처리돼요.</div>
   </aside>
   <main class="main">
-    <header class="topbar"><div><div class="eyebrow">STUDY MONITOR · WEBCAM + ARDUINO</div><h1>공부 시간, 더 똑똑하게.</h1><p>눈 상태를 살펴보고 쉬는 시간을 알려주는 공부 보조 도구</p></div><div class="top-actions"><span id="modelStatus" class="chip">AI 준비 중</span><button class="secondary" id="testAlarm" type="button">경고음 시험</button></div></header>
+    <header class="topbar"><div><div class="eyebrow">STUDY MONITOR · WEBCAM + ARDUINO</div><h1>공부 시간, 더 똑똑하게.</h1><p>눈 상태를 살펴보고 쉬는 시간을 알려주는 공부 보조 도구</p></div><div class="top-actions"><a class="secondary top-audio-link" href="#voiceSettings">음성 바꾸기</a><span id="modelStatus" class="chip">AI 준비 중</span><button class="secondary" id="testAlarm" type="button">경고음 시험</button></div></header>
+    <section class="quick-audio" id="voiceSettings" aria-labelledby="voiceHeading">
+      <div class="quick-audio-head">
+        <div><div class="subhead">VOICE ALERT</div><h2 id="voiceHeading">경고 음성 바꾸기</h2><p>노트북은 파일을 올리면 바로 바뀌어요. 아두이노 부저는 MP3를 재생할 수 없어요.</p></div>
+        <button type="button" class="secondary" id="previewVoice">노트북 음성 미리 듣기</button>
+      </div>
+      <div class="quick-audio-grid">
+        <div class="quick-audio-option">
+          <strong>노트북 음성 변경</strong>
+          <label for="quickLaptopFile">MP3 또는 WAV 파일 선택</label>
+          <input type="file" id="quickLaptopFile" accept=".mp3,.wav,audio/mpeg,audio/wav" />
+          <small id="quickLaptopInfo">파일 선택 시 노트북 음성 경고가 켜져요.</small>
+        </div>
+        <div class="quick-audio-option">
+          <strong>아두이노 음성 변경</strong>
+          <label for="quickArduinoFile">DFPlayer용 MP3 파일 선택</label>
+          <input type="file" id="quickArduinoFile" accept=".mp3,audio/mpeg" />
+          <button type="button" class="secondary small" id="quickArduinoSave" disabled>0001.mp3 준비하기</button>
+          <small>DFPlayer Mini와 microSD가 있어야 재생돼요.</small>
+        </div>
+      </div>
+    </section>
     <div class="stat-grid">
       <article class="stat"><div class="stat-label">총 공부 시간</div><strong class="stat-value" id="focusTotal">00:00:00</strong><small>얼굴 인식 기준</small></article>
       <article class="stat"><div class="stat-label">이번 집중 시간</div><strong class="stat-value" id="focusSession">00:00:00</strong><small id="focusDesc">카메라를 켜면 시작돼요</small></article>
