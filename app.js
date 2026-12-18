@@ -52,9 +52,48 @@ $('restCard').classList.toggle('alert',st.rest);$('restTitle').textContent=st.re
 restore();refresh();keys.forEach(k=>$(k).addEventListener($(k).type==='range'?'input':'change',()=>{refresh();save();send(packet(st.alarm),true);}));
 document.querySelectorAll('.theme-btn').forEach(b=>b.addEventListener('click',()=>{document.body.dataset.theme=b.dataset.target;refresh();save();}));
 $('startCamera').addEventListener('click',startCamera);$('stopCamera').addEventListener('click',stopCamera);$('connectSerial').addEventListener('click',connectSerial);
-$('laptopFile').addEventListener('change',()=>{const f=$('laptopFile').files?.[0];if(!f)return;if(f.size>10*1024*1024||!/\.(mp3|wav)$/i.test(f.name)){notice('10MB 이하 MP3·WAV만 가능해.');return;}if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(f);audioFile=new Audio(audioUrl);$('laptopFileInfo').textContent=f.name+' 선택됨';});
-$('arduinoFile').addEventListener('change',()=>{$('saveArduinoFile').disabled=!$('arduinoFile').files?.length;});
-$('saveArduinoFile').addEventListener('click',()=>{const f=$('arduinoFile').files?.[0];if(!f)return;if(!/\.mp3$/i.test(f.name)||f.size>10*1024*1024){notice('10MB 이하 MP3만 가능해.');return;}const url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download='0001.mp3';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);notice('저장한 MP3를 microSD /mp3/에 넣어줘.');});
+
+let audioPreview=null;
+function setLaptopVoice(f){
+  if(!f)return;
+  if(f.size>10*1024*1024||!/\.(mp3|wav)$/i.test(f.name)){notice('10MB 이하 MP3·WAV만 가능해.');return;}
+  if(audioPreview){audioPreview.pause();audioPreview=null;}
+  if(audioFile){audioFile.pause();audioFile.currentTime=0;}
+  if(audioUrl)URL.revokeObjectURL(audioUrl);
+  audioUrl=URL.createObjectURL(f);
+  audioFile=new Audio(audioUrl);
+  audioFile.preload='auto';
+  $('laptopEnabled').checked=true;
+  $('laptopAudioMode').value='file';
+  $('laptopFileInfo').textContent='선택된 음성: '+f.name;
+  $('quickLaptopInfo').textContent='선택된 음성: '+f.name+' · 노트북 경고음으로 적용됨';
+  refresh();save();
+  notice('노트북 경고 음성이 변경됐어.');
+}
+$('laptopFile').addEventListener('change',e=>setLaptopVoice(e.target.files?.[0]));
+$('quickLaptopFile').addEventListener('change',e=>setLaptopVoice(e.target.files?.[0]));
+$('previewVoice').addEventListener('click',async()=>{
+  if(!audioUrl){notice('먼저 노트북 MP3·WAV 파일을 선택해.');return;}
+  try{
+    await activateSound();
+    if(audioPreview)audioPreview.pause();
+    audioPreview=new Audio(audioUrl);
+    audioPreview.volume=n('laptopVolume')/100;
+    await audioPreview.play();
+  }catch(e){notice('미리 듣기 실패: 브라우저 소리 권한을 확인해.');}
+});
+function saveArduinoMp3(f){
+  if(!f){notice('먼저 아두이노 MP3 파일을 선택해.');return;}
+  if(!/\.mp3$/i.test(f.name)||f.size>10*1024*1024){notice('10MB 이하 MP3만 가능해.');return;}
+  const url=URL.createObjectURL(f),a=document.createElement('a');
+  a.href=url;a.download='0001.mp3';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  notice('DFPlayer용으로 저장했어. microSD /mp3/에 넣어줘.');
+}
+$('arduinoFile').addEventListener('change',e=>{$('saveArduinoFile').disabled=!e.target.files?.length;});
+$('quickArduinoFile').addEventListener('change',e=>{$('quickArduinoSave').disabled=!e.target.files?.length;});
+$('saveArduinoFile').addEventListener('click',()=>saveArduinoMp3($('arduinoFile').files?.[0]));
+$('quickArduinoSave').addEventListener('click',()=>saveArduinoMp3($('quickArduinoFile').files?.[0]));
 $('testAlarm').addEventListener('click',async()=>{await activateSound();st.testUntil=performance.now()+3000;st.toneStart=performance.now();st.lastFile=-1;notice('3초간 경고를 시험해.');});
 window.addEventListener('beforeunload',()=>{stopSound();send('0\n',true);});
 setInterval(tick,100);status('AI 준비 완료');
