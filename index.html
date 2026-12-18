@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="아빠안잔다 — MediaPipe 기반 눈 감김 감지, 공부 타이머와 아두이노 경고 대시보드" />
+  <title>아빠안잔다 | 스마트 공부 관리</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/face_mesh.js" crossorigin="anonymous"></script>
+  <script defer src="app.js"></script>
+</head>
+<body data-theme="light">
+ <div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">A</span><div><strong>아빠안잔다</strong><small>SMART STUDY DESK</small></div></div>
+    <div class="sidebar-scroll">
+      <section class="setting-block">
+        <h2>화면 설정</h2>
+        <div class="choice-grid"><button type="button" class="theme-btn active" data-target="light">☀ 라이트</button><button type="button" class="theme-btn" data-target="dark">☾ 다크</button></div>
+      </section>
+      <section class="setting-block">
+        <h2>공부·휴식 설정</h2>
+        <label class="setting-label" for="restInterval">휴식 추천 주기 <output id="restIntervalOut"></output></label><input id="restInterval" type="range" min="1" max="60" step="1" value="25" />
+        <label class="setting-label" for="restTarget">권장 휴식 시간 <output id="restTargetOut"></output></label><input id="restTarget" type="range" min="1" max="15" step="1" value="5" />
+        <label class="setting-label" for="absenceAfter">자리 이탈 판정 <output id="absenceAfterOut"></output></label><input id="absenceAfter" type="range" min="1" max="10" step="1" value="3" />
+      </section>
+      <section class="setting-block">
+        <h2>공통 경고 설정</h2>
+        <label class="toggle-row"><span>눈 감김 경고</span><input id="alarmEnabled" type="checkbox" checked /><span class="toggle-ui"></span></label>
+        <label class="setting-label" for="alarmAfter">경고 시작 <output id="alarmAfterOut"></output></label><input id="alarmAfter" type="range" min="1" max="10" step="1" value="3" />
+      </section>
+      <section class="setting-block">
+        <h2>노트북 소리</h2>
+        <label class="toggle-row"><span>노트북 소리 사용</span><input id="laptopEnabled" type="checkbox" /><span class="toggle-ui"></span></label>
+        <label class="setting-label" for="laptopAudioMode">소리 선택</label><select id="laptopAudioMode"><option value="tone">기본 알림음</option><option value="file">업로드한 음성</option></select>
+        <div id="laptopFileGroup" hidden><label class="setting-label" for="laptopFile">MP3·WAV 업로드</label><input id="laptopFile" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" /><small class="help" id="laptopFileInfo">파일은 서버로 전송되지 않아요.</small></div>
+        <label class="setting-label" for="laptopTone">기본 음색</label><select id="laptopTone"><option value="0">기본 알림음</option><option value="1">낮은 음</option><option value="2">높은 음</option><option value="3">사이렌</option></select>
+        <label class="setting-label" for="laptopPattern">반복 패턴</label><select id="laptopPattern"><option value="0">짧게 두 번</option><option value="1">일정 간격</option><option value="2">긴 경고</option><option value="3">연속 경고</option></select>
+        <label class="setting-label" for="laptopVolume">노트북 음량 <output id="laptopVolumeOut"></output></label><input id="laptopVolume" type="range" min="0" max="100" step="5" value="70" />
+      </section>
+      <section class="setting-block">
+        <h2>아두이노 소리</h2>
+        <label class="toggle-row"><span>아두이노 소리 사용</span><input id="arduinoEnabled" type="checkbox" checked /><span class="toggle-ui"></span></label>
+        <label class="setting-label" for="arduinoMode">출력 장치</label><select id="arduinoMode"><option value="buzzer">기존 부저</option><option value="dfplayer">DFPlayer 음성 모듈</option></select>
+        <div id="arduinoToneGroup"><label class="setting-label" for="arduinoTone">부저 음색</label><select id="arduinoTone"><option value="0">기본 알림음</option><option value="1">낮은 음</option><option value="2">높은 음</option><option value="3">사이렌</option></select></div>
+        <label class="setting-label" for="arduinoPattern">경고 패턴</label><select id="arduinoPattern"><option value="0">짧게 두 번</option><option value="1">일정 간격</option><option value="2">긴 경고</option><option value="3">연속 경고</option></select>
+        <label class="setting-label" for="arduinoVolume">아두이노 음량 <output id="arduinoVolumeOut"></output></label><input id="arduinoVolume" type="range" min="0" max="100" step="5" value="70" />
+        <div id="arduinoFileGroup" hidden><label class="setting-label" for="arduinoFile">음성 MP3 준비</label><input id="arduinoFile" type="file" accept=".mp3,audio/mpeg" /><button class="secondary small" id="saveArduinoFile" type="button" disabled>0001.mp3 저장</button><small class="help">microSD의 /mp3/0001.mp3에 복사하세요.</small></div>
+        <button type="button" id="connectSerial" class="secondary wide">USB 아두이노 연결</button>
+        <div class="connection"><span id="serialLight" class="dot"></span><span id="serialStatus">연결 안 됨</span></div>
+        <small class="help">크롬·엣지의 HTTPS 주소에서 연결돼요.</small>
+      </section>
+      <section class="setting-block last">
+        <h2>인식 정확도</h2>
+        <label class="setting-label" for="earThreshold">눈 감김 기준(EAR) <output id="earThresholdOut"></output></label><input id="earThreshold" type="range" min="0.12" max="0.35" step="0.01" value="0.21" />
+        <label class="toggle-row"><span>눈 기준점 표시</span><input id="showLandmarks" type="checkbox" /><span class="toggle-ui"></span></label>
+      </section>
+    </div>
+    <div class="sidebar-bottom">카메라 분석은 브라우저에서 처리돼요.</div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><div class="eyebrow">STUDY MONITOR · WEBCAM + ARDUINO</div><h1>공부 시간, 더 똑똑하게.</h1><p>눈 상태를 살펴보고 쉬는 시간을 알려주는 공부 보조 도구</p></div><div class="top-actions"><span id="modelStatus" class="chip">AI 준비 중</span><button class="secondary" id="testAlarm" type="button">경고음 시험</button></div></header>
+    <div class="stat-grid">
+      <article class="stat"><div class="stat-label">총 공부 시간</div><strong class="stat-value" id="focusTotal">00:00:00</strong><small>얼굴 인식 기준</small></article>
+      <article class="stat"><div class="stat-label">이번 집중 시간</div><strong class="stat-value" id="focusSession">00:00:00</strong><small id="focusDesc">카메라를 켜면 시작돼요</small></article>
+      <article class="stat"><div class="stat-label">최근 60초 눈 감김</div><strong class="stat-value" id="closedRatio">0%</strong><small>눈 감김 샘플 비율</small></article>
+      <article class="stat"><div class="stat-label">최근 10분 경고</div><strong class="stat-value" id="alarmCount">0회</strong><small>연속 눈 감김 경고</small></article>
+    </div>
+    <div class="dashboard-grid">
+      <section class="view-panel">
+        <div class="panel-head"><div><div class="subhead">실시간 모니터링</div><h2>카메라 분석</h2></div><span class="state-pill idle" id="eyeState">대기 중</span></div>
+        <div class="video-frame" id="videoFrame"><video id="cameraVideo" autoplay playsinline muted></video><canvas id="cameraCanvas" aria-label="카메라 영상 위 눈 기준점"></canvas><div class="video-placeholder" id="videoPlaceholder"><div class="video-symbol">◉</div><strong>카메라가 대기 중이에요.</strong><p>아래 버튼을 눌러 눈 감김 분석을 시작해요.</p></div><span class="video-note" id="videoNote">카메라 꺼짐</span></div>
+        <div class="camera-actions"><button id="startCamera" class="primary" type="button">카메라 시작</button><button id="stopCamera" class="secondary" type="button" disabled>중지</button><div class="ear-readout">실시간 EAR <strong id="earValue">—</strong></div></div>
+      </section>
+      <section class="insights">
+        <article class="insight-card">
+          <div class="panel-head"><div><div class="subhead">STUDY STATUS</div><h2>현재 상태</h2></div><span class="status-dot" id="statusLight"></span></div>
+          <div class="status-content"><strong id="studyState">분석 준비 중</strong><p id="statusDescription">카메라를 시작하면 공부 시간을 기록해요.</p></div>
+          <div class="info-divider"></div>
+          <div class="inline-rows"><span>눈 감김 지속</span><strong id="closedFor">0.0초</strong></div>
+          <div class="inline-rows"><span>자리 이탈 시간</span><strong id="absentFor">0.0초</strong></div>
+        </article>
+        <article class="insight-card rest-card" id="restCard"><div class="subhead">SMART BREAK</div><h2>맞춤 휴식 안내</h2><strong id="restTitle">집중 시간을 기록 중이에요.</strong><p id="restReason">휴식 시점이나 반복 경고가 감지되면 안내해요.</p><div class="progress-track"><div id="restProgress" class="progress-bar"></div></div><small id="restProgressText">다음 추천까지 25분</small></article>
+        <article class="insight-card minor"><div class="subhead">DEVICE CHECK</div><h2>연결 확인</h2><p>USB 연결 뒤 <b>경고음 시험</b> 버튼으로 확인하세요.</p><small>부저는 이전에 업로드한 9600 baud 스케치를 사용해요.</small></article>
+      </section>
+    </div>
+    <footer>학습 보조용 프로젝트 · 눈 상태만으로 졸음이나 집중도를 확정할 수 없어요. · 카메라 영상은 저장하거나 업로드하지 않아요.</footer>
+  </main>
+ </div>
+ <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
