@@ -5,5 +5,5 @@
 <path fill="url(#g)" d="M298 155C179 155 141 265 151 365C162 483 119 567 117 641Q156 602 198 640Q247 680 280 631Q320 705 366 633Q414 678 453 619C445 547 417 454 436 355C460 234 409 155 298 155Z"/>
 <g fill="#17283b"><ellipse cx="235" cy="343" rx="22" ry="39"/><ellipse cx="357" cy="343" rx="22" ry="39"/><ellipse cx="294" cy="424" rx="17" ry="28"/></g>
 <g fill="none" stroke="#a7f2ff" stroke-width="5" opacity=".4"><path d="M70 610q38-45 70 0"/><path d="M441 571q46-55 87 0"/></g>
-<text x="300" y="716" font-family="sans-serif" fill="#f0f6ff" text-anchor="middle" font-size="34" font-weight="700">눈 떠!</text>
+
 </svg>
