@@ -37,6 +37,10 @@ function gameAnnouncement(badge,title,info,name){
   $('gameEventBadge').textContent=badge;
   $('gameEventName').textContent=title;
   $('gameEventInfo').textContent=info;
+  const picture=$('gameEventImage');
+  const appearing=!!name&&(badge==='BOSS ROUND'||badge==='NORMAL ROUND');
+  picture.className='character-image game-event-image'+(name?' '+name:'');
+  picture.hidden=!appearing;
   document.querySelectorAll('.character-card').forEach(card=>card.classList.toggle('active',card.dataset.character===name));
 }
 function finishGame(message='게임 종료'){
