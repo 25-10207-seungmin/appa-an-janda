@@ -64,3 +64,21 @@
 .game-event-image.olaf{background-position:100% 50%}
 .game-event-image[hidden]{display:none!important}
 @media(max-width:700px){.game-event-image{width:94px;min-width:94px;height:108px}}
+
+/* Put active mini-game character in the camera preview's open corner */
+.video-frame .game-event-image{
+  position:absolute;
+  right:12px;
+  bottom:12px;
+  z-index:5;
+  width:clamp(90px,23%,140px);
+  min-width:0;
+  height:clamp(108px,34%,172px);
+  border:1px solid #ffffff7a;
+  border-radius:12px;
+  box-shadow:0 8px 22px #0007;
+  pointer-events:none;
+}
+@media(max-width:640px){
+  .video-frame .game-event-image{right:8px;bottom:8px;width:92px;height:110px}
+}
