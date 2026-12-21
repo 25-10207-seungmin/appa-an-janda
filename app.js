@@ -68,7 +68,8 @@ function gameTick(now,face,dt){
   if(!game.active){
     if(now<game.nextAt){$('gameEventTime').textContent='다음 등장까지 '+Math.ceil((game.nextAt-now)/1000)+'초';return;}
     game.round+=1;
-    const name=game.round%5===0?'santa':Math.random()<.5?'olaf':'rudolph';
+    const roll=Math.random();
+    const name=roll<0.02?'santa':roll<0.51?'olaf':'rudolph';
     game.active=name;game.startAt=now;game.endsAt=now+(name==='santa'?6000:5000);
     game.openTime=0;game.observed=0;game.closedRun=0;game.longClosed=false;game.missing=0;
     gameAnnouncement(name==='santa'?'BOSS ROUND':'NORMAL ROUND',gameNames[name]+' 등장!',name==='santa'?'눈 뜨기 미션 성공 시 +300점':'눈 뜨기 미션 성공 시 +100점',name);
