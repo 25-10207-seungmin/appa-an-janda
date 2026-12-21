@@ -105,7 +105,7 @@
     <div class="dashboard-grid">
       <section class="view-panel">
         <div class="panel-head"><div><div class="subhead">실시간 모니터링</div><h2>카메라 분석</h2></div><span class="state-pill idle" id="eyeState">대기 중</span></div>
-        <div class="video-frame" id="videoFrame"><video id="cameraVideo" autoplay playsinline muted></video><canvas id="cameraCanvas" aria-label="카메라 영상 위 눈 기준점"></canvas><div class="ghost-display" id="ghostDisplay" hidden aria-hidden="true"><img id="ghostPhoto" src="ghost.svg" alt="경고용 귀신 이미지" /><span id="ghostMessage">눈 떠!</span></div><div class="video-placeholder" id="videoPlaceholder"><div class="video-symbol">◉</div><strong>카메라가 대기 중이에요.</strong><p>아래 버튼을 눌러 눈 감김 분석을 시작해요.</p></div><span class="video-note" id="videoNote">카메라 꺼짐</span></div>
+        <div class="video-frame" id="videoFrame"><video id="cameraVideo" autoplay playsinline muted></video><canvas id="cameraCanvas" aria-label="카메라 영상 위 눈 기준점"></canvas><div class="ghost-display" id="ghostDisplay" hidden aria-hidden="true"><img id="ghostPhoto" src="ghost.svg" alt="경고용 귀신 이미지" /></div><div class="video-placeholder" id="videoPlaceholder"><div class="video-symbol">◉</div><strong>카메라가 대기 중이에요.</strong><p>아래 버튼을 눌러 눈 감김 분석을 시작해요.</p></div><span class="video-note" id="videoNote">카메라 꺼짐</span></div>
         <div class="camera-actions"><button id="startCamera" class="primary" type="button">카메라 시작</button><button id="stopCamera" class="secondary" type="button" disabled>중지</button><div class="ear-readout">실시간 EAR <strong id="earValue">—</strong></div></div>
       </section>
       <section class="insights">
