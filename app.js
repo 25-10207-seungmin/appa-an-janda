@@ -8,16 +8,9 @@ const st={running:false,found:false,closed:false,ear:0,frameAt:0,absentStart:0,c
 /* Short eye-open rounds: normal blinking is allowed, no clicks. */
 const game={playing:false,nickname:'게스트',score:0,combo:0,round:0,active:null,nextAt:0,startAt:0,endsAt:0,observed:0,openTime:0,closedRun:0,longClosed:false,missing:0};
 const gameNames={olaf:'올라프',rudolph:'루돌프',santa:'산타 보스'};
-const GAME_RANK_KEY='apparan-game-rank-v2';
-// Rankings are device-local; start a fresh season, discarding older scores.
-try{localStorage.removeItem('apparan-game-rank-v1');}catch(e){}
-function resetGameRanking(){
-  if(!window.confirm('이 기기의 랭킹을 초기화할까?'))return;
-  try{localStorage.removeItem(GAME_RANK_KEY);}catch(e){}
-  game.score=0;game.combo=0;
-  renderGameNumbers();renderGameRanking();
-  notice('랭킹과 현재 점수를 초기화했어.');
-}
+const GAME_RANK_KEY='apparan-game-rank-v3';
+// Existing ranks are retired; each browser starts the new ranking empty.
+try{localStorage.removeItem('apparan-game-rank-v1');localStorage.removeItem('apparan-game-rank-v2');}catch(e){}
 function readGameRanking(){
   try{const raw=JSON.parse(localStorage.getItem(GAME_RANK_KEY)||'[]');return Array.isArray(raw)?raw.filter(x=>typeof x.name==='string'&&Number.isFinite(x.score)).slice(0,10):[];}
   catch(e){return [];}
@@ -203,7 +196,6 @@ $('restCard').classList.toggle('alert',st.rest);$('restTitle').textContent=st.re
 restore();refresh();keys.forEach(k=>$(k).addEventListener($(k).type==='range'?'input':'change',()=>{refresh();save();send(packet(st.alarm),true);}));
 document.querySelectorAll('.theme-btn').forEach(b=>b.addEventListener('click',()=>{document.body.dataset.theme=b.dataset.target;refresh();save();}));
 $('gameToggle').addEventListener('click',toggleGame);
-$('resetGameRanking').addEventListener('click',resetGameRanking);
 renderGameRanking();renderGameNumbers();
 $('ghostFile').addEventListener('change',e=>setGhostPhoto(e.target.files?.[0]));
 $('ghostReset').addEventListener('click',resetGhostPhoto);
