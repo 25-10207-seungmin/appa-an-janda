@@ -25,8 +25,13 @@ let ghostPhotoUrl=null;
 function updateGhost(active){
   const mode=$('ghostMode').value;
   const show=mode==='always'||(mode==='alarm'&&active);
-  $('ghostDisplay').hidden=!show;
-  $('ghostDisplay').classList.toggle('alert',show&&active);
+  const display=$('ghostDisplay');
+  const fullScreen=show&&active;
+  // Move to document body so the camera frame cannot crop the full-screen alert.
+  const target=fullScreen?document.body:$('videoFrame');
+  if(display.parentElement!==target)target.appendChild(display);
+  display.hidden=!show;
+  display.classList.toggle('alert',fullScreen);
 }
 function setGhostPhoto(file){
   if(!file)return;
