@@ -114,7 +114,6 @@
         <div class="character-card boss" data-character="santa"><strong>산타 보스</strong><span>등장 2% · 성공 +300점</span></div>
       </div>
       <div class="game-event" id="gameEvent" aria-live="polite">
-        <div id="gameEventImage" class="character-image game-event-image" role="img" aria-label="등장한 캐릭터 이미지" hidden></div>
         <div class="game-event-info"><small id="gameEventBadge">게임 대기</small><strong id="gameEventName">카메라를 켜고 시작해!</strong><p id="gameEventInfo">정상적인 눈 깜빡임은 허용돼요.</p><div class="game-progress"><div id="gameProgressFill"></div></div><small id="gameEventTime">일반 실패 -80점 · 보스 실패 -200점</small></div>
       </div>
       <div class="game-ranking"><h3>이 기기 최고 점수 랭킹</h3><ol id="gameRanking"></ol><small>닉네임과 최고 점수만 이 브라우저에 저장돼요.</small></div>
@@ -123,7 +122,7 @@
     <div class="dashboard-grid">
       <section class="view-panel">
         <div class="panel-head"><div><div class="subhead">실시간 모니터링</div><h2>카메라 분석</h2></div><span class="state-pill idle" id="eyeState">대기 중</span></div>
-        <div class="video-frame" id="videoFrame"><video id="cameraVideo" autoplay playsinline muted></video><canvas id="cameraCanvas" aria-label="카메라 영상 위 눈 기준점"></canvas><div class="ghost-display" id="ghostDisplay" hidden aria-hidden="true"><img id="ghostPhoto" src="ghost.svg" alt="경고용 귀신 이미지" /></div><div class="video-placeholder" id="videoPlaceholder"><div class="video-symbol">◉</div><strong>카메라가 대기 중이에요.</strong><p>아래 버튼을 눌러 눈 감김 분석을 시작해요.</p></div><span class="video-note" id="videoNote">카메라 꺼짐</span></div>
+        <div class="video-frame" id="videoFrame"><video id="cameraVideo" autoplay playsinline muted></video><canvas id="cameraCanvas" aria-label="카메라 영상 위 눈 기준점"></canvas><div class="ghost-display" id="ghostDisplay" hidden aria-hidden="true"><img id="ghostPhoto" src="ghost.svg" alt="경고용 귀신 이미지" /></div><div class="video-placeholder" id="videoPlaceholder"><div class="video-symbol">◉</div><strong>카메라가 대기 중이에요.</strong><p>아래 버튼을 눌러 눈 감김 분석을 시작해요.</p></div><div id="gameEventImage" class="character-image game-event-image" role="img" aria-label="등장한 캐릭터 이미지" hidden></div><span class="video-note" id="videoNote">카메라 꺼짐</span></div>
         <div class="camera-actions"><button id="startCamera" class="primary" type="button">카메라 시작</button><button id="stopCamera" class="secondary" type="button" disabled>중지</button><div class="ear-readout">실시간 EAR <strong id="earValue">—</strong></div></div>
       </section>
       <section class="insights">
