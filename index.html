@@ -31,6 +31,20 @@
         <label class="setting-label" for="alarmAfter">경고 시작 <output id="alarmAfterOut"></output></label><input id="alarmAfter" type="range" min="1" max="10" step="1" value="3" />
       </section>
       <section class="setting-block">
+        <h2>귀신사진 경고 설정</h2>
+        <label class="setting-label" for="ghostMode">표시 방식</label>
+        <select id="ghostMode">
+          <option value="off">사용 안 함</option>
+          <option value="alarm" selected>A · 경고할 때만 크게 표시</option>
+          <option value="always">B · 평소 작게, 경고 때 크게</option>
+        </select>
+        <label class="setting-label" for="ghostFile">귀신사진 변경 (선택)</label>
+        <input id="ghostFile" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" />
+        <small class="help" id="ghostFileInfo">기본 그림 사용 중 · 사진은 업로드되지 않아요.</small>
+        <button type="button" class="secondary small" id="ghostReset">기본 그림으로 되돌리기</button>
+        <small class="help">눈 감김 경고와 연동돼요. 깜빡임 효과는 없어요.</small>
+      </section>
+      <section class="setting-block">
         <h2>노트북 소리</h2>
         <label class="toggle-row"><span>노트북 소리 사용</span><input id="laptopEnabled" type="checkbox" /><span class="toggle-ui"></span></label>
         <label class="setting-label" for="laptopAudioMode">소리 선택</label><select id="laptopAudioMode"><option value="tone">기본 알림음</option><option value="file">업로드한 음성</option></select>
@@ -91,7 +105,7 @@
     <div class="dashboard-grid">
       <section class="view-panel">
         <div class="panel-head"><div><div class="subhead">실시간 모니터링</div><h2>카메라 분석</h2></div><span class="state-pill idle" id="eyeState">대기 중</span></div>
-        <div class="video-frame" id="videoFrame"><video id="cameraVideo" autoplay playsinline muted></video><canvas id="cameraCanvas" aria-label="카메라 영상 위 눈 기준점"></canvas><div class="video-placeholder" id="videoPlaceholder"><div class="video-symbol">◉</div><strong>카메라가 대기 중이에요.</strong><p>아래 버튼을 눌러 눈 감김 분석을 시작해요.</p></div><span class="video-note" id="videoNote">카메라 꺼짐</span></div>
+        <div class="video-frame" id="videoFrame"><video id="cameraVideo" autoplay playsinline muted></video><canvas id="cameraCanvas" aria-label="카메라 영상 위 눈 기준점"></canvas><div class="ghost-display" id="ghostDisplay" hidden aria-hidden="true"><img id="ghostPhoto" src="ghost.svg" alt="경고용 귀신 이미지" /><span id="ghostMessage">눈 떠!</span></div><div class="video-placeholder" id="videoPlaceholder"><div class="video-symbol">◉</div><strong>카메라가 대기 중이에요.</strong><p>아래 버튼을 눌러 눈 감김 분석을 시작해요.</p></div><span class="video-note" id="videoNote">카메라 꺼짐</span></div>
         <div class="camera-actions"><button id="startCamera" class="primary" type="button">카메라 시작</button><button id="stopCamera" class="secondary" type="button" disabled>중지</button><div class="ear-readout">실시간 EAR <strong id="earValue">—</strong></div></div>
       </section>
       <section class="insights">
