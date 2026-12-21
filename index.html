@@ -102,6 +102,24 @@
       <article class="stat"><div class="stat-label">최근 60초 눈 감김</div><strong class="stat-value" id="closedRatio">0%</strong><small>눈 감김 샘플 비율</small></article>
       <article class="stat"><div class="stat-label">최근 10분 경고</div><strong class="stat-value" id="alarmCount">0회</strong><small>연속 눈 감김 경고</small></article>
     </div>
+    <section class="game-panel" id="gamePanel" aria-labelledby="gameHeading">
+      <div class="game-heading">
+        <div><div class="subhead">EYE OPEN CHALLENGE</div><h2 id="gameHeading">눈뜨기 미니게임</h2><p>캐릭터 등장 시 눈 상태를 자동으로 판정해요. 클릭은 필요 없어요.</p></div>
+        <div class="game-actions"><label for="gameNickname">닉네임</label><input id="gameNickname" type="text" maxlength="12" placeholder="닉네임" autocomplete="off" /><button id="gameToggle" class="primary" type="button">게임 시작</button></div>
+      </div>
+      <div class="game-overview"><div><span>현재 점수</span><strong id="gameScore">0점</strong></div><div><span>연속 성공</span><strong id="gameCombo">0콤보</strong></div><div><span>진행 라운드</span><strong id="gameRound">0</strong></div></div>
+      <div class="game-characters">
+        <div class="character-card" data-character="olaf"><div class="character-image olaf" role="img" aria-label="업로드한 올라프 이미지"></div><strong>올라프</strong><span>일반 · 성공 +100점</span></div>
+        <div class="character-card" data-character="rudolph"><div class="character-image rudolph" role="img" aria-label="업로드한 루돌프 이미지"></div><strong>루돌프</strong><span>일반 · 성공 +100점</span></div>
+        <div class="character-card boss" data-character="santa"><div class="character-image santa" role="img" aria-label="업로드한 산타 이미지"></div><strong>산타 보스</strong><span>5번째마다 · 성공 +300점</span></div>
+      </div>
+      <div class="game-event" id="gameEvent" aria-live="polite">
+        <div id="gameEventImage" class="character-image game-event-image" role="img" aria-label="미션 캐릭터"></div>
+        <div class="game-event-info"><small id="gameEventBadge">게임 대기</small><strong id="gameEventName">카메라를 켜고 시작해!</strong><p id="gameEventInfo">정상적인 눈 깜빡임은 허용돼요.</p><div class="game-progress"><div id="gameProgressFill"></div></div><small id="gameEventTime">일반 실패 -80점 · 보스 실패 -200점</small></div>
+      </div>
+      <div class="game-ranking"><h3>이 기기 최고 점수 랭킹</h3><ol id="gameRanking"></ol><small>닉네임과 최고 점수만 이 브라우저에 저장돼요.</small></div>
+      <small class="game-disclaimer">눈을 억지로 참지 마세요. 정상 깜빡임은 감점하지 않고, 인식 실패는 무효 처리해요.</small>
+    </section>
     <div class="dashboard-grid">
       <section class="view-panel">
         <div class="panel-head"><div><div class="subhead">실시간 모니터링</div><h2>카메라 분석</h2></div><span class="state-pill idle" id="eyeState">대기 중</span></div>
