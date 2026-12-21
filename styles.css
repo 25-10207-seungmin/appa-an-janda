@@ -60,3 +60,8 @@
 .game-ranking small,.game-disclaimer{font-size:11px;color:var(--muted)}
 .game-disclaimer{display:block;margin-top:10px}
 @media(max-width:700px){.game-panel{padding:15px}.game-event{gap:11px;padding:10px}.game-event-image{width:88px}.game-event-info strong{font-size:15px}.game-overview strong{font-size:18px}.character-image{width:min(100%,70px)}.character-card{padding:7px}}
+
+/* Hide mini-game character photos while retaining character names and scoring */
+.game-panel .character-image{display:none!important}
+.game-panel .character-card{min-height:82px;justify-content:center}
+.game-panel .game-event{justify-content:center}
