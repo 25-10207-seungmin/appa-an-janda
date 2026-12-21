@@ -56,3 +56,11 @@
 @media(max-width:700px){.game-panel{padding:15px}.game-event{gap:11px;padding:10px}.game-event-info strong{font-size:15px}.game-overview strong{font-size:18px}.character-card{padding:7px}}
 .game-panel .character-card{min-height:82px;justify-content:center}
 .game-panel .game-event{justify-content:center}
+
+/* Character appears only for active mini-game rounds */
+.game-event-image{display:block;width:138px;min-width:138px;height:150px;border-radius:14px;background-image:url('characters.webp');background-repeat:no-repeat;background-size:300% 100%;background-position:center;background-color:#17243e;box-shadow:0 6px 18px #0002}
+.game-event-image.santa{background-position:0% 50%}
+.game-event-image.rudolph{background-position:50% 50%}
+.game-event-image.olaf{background-position:100% 50%}
+.game-event-image[hidden]{display:none!important}
+@media(max-width:700px){.game-event-image{width:94px;min-width:94px;height:108px}}
