@@ -17,8 +17,6 @@
 /* Visual ghost alert A/B: stable display, no flashing */
 .ghost-display{position:absolute;z-index:7;right:15px;top:15px;width:94px;height:122px;overflow:hidden;border:2px solid #d8e3f4;border-radius:15px;background:#11213c;box-shadow:0 8px 23px #0007;pointer-events:none;transition:width .25s ease,height .25s ease,right .25s ease,top .25s ease,transform .25s ease,border-radius .25s ease}
 .ghost-display img{width:100%;height:100%;display:block;object-fit:cover}
-.ghost-display span{position:absolute;left:0;right:0;bottom:0;color:#fff;text-align:center;font-weight:800;font-size:12px;padding:5px;background:#0c1934b8;opacity:0}
-.ghost-display.alert{right:50%;top:10%;transform:translateX(50%);width:min(76%,370px);height:79%;border-radius:19px;border-color:#e1eefb;box-shadow:0 0 0 100vmax #070b1933,0 16px 45px #000b}
-.ghost-display.alert span{opacity:1;font-size:clamp(17px,3vw,27px);padding:10px}
+.ghost-display.alert{position:fixed;inset:0;right:0;bottom:0;top:0;left:0;transform:none;width:100vw;height:100vh;height:100dvh;z-index:2147483647;border:0;border-radius:0;background:#0a0c18;box-shadow:none}
 #ghostFile{max-width:100%;font-size:12px;color:var(--text);margin-top:4px}
 @media(prefers-reduced-motion:reduce){.ghost-display{transition:none}}
