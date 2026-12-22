@@ -8,7 +8,7 @@
   <title>아빠안잔다 | 스마트 공부 관리</title>
   <link rel="stylesheet" href="styles.css?v=20261222-boss-portal" />
   <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/face_mesh.js" crossorigin="anonymous"></script>
-  <script defer src="app.js?v=20261222-boss-portal"></script>
+  <script defer src="app.js?v=20261222-sound-fix"></script>
 </head>
 <body data-theme="light">
  <div class="shell">
@@ -48,7 +48,7 @@
         <h2>노트북 소리</h2>
         <label class="toggle-row"><span>노트북 소리 사용</span><input id="laptopEnabled" type="checkbox" /><span class="toggle-ui"></span></label>
         <label class="setting-label" for="laptopAudioMode">소리 선택</label><select id="laptopAudioMode"><option value="tone">기본 알림음</option><option value="file">파일 또는 영상 링크</option></select>
-        <div id="laptopFileGroup" hidden><label class="setting-label" for="laptopFile">MP3·WAV 업로드</label><input id="laptopFile" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" /><small class="help" id="laptopFileInfo">파일은 서버로 전송되지 않아요.</small></div>
+        <div id="laptopFileGroup" hidden><label class="setting-label" for="laptopFile">MP3·WAV·MP4·WEBM 업로드</label><input id="laptopFile" type="file" accept=".mp3,.wav,.mp4,.webm,audio/mpeg,audio/wav,video/mp4,video/webm" /><small class="help" id="laptopFileInfo">파일은 서버로 전송되지 않아요.</small></div>
         <label class="setting-label" for="laptopTone">기본 음색</label><select id="laptopTone"><option value="0">기본 알림음</option><option value="1">낮은 음</option><option value="2">높은 음</option><option value="3">사이렌</option></select>
         <label class="setting-label" for="laptopPattern">반복 패턴</label><select id="laptopPattern"><option value="0">짧게 두 번</option><option value="1">일정 간격</option><option value="2">긴 경고</option><option value="3">연속 경고</option></select>
         <label class="setting-label" for="laptopVolume">노트북 음량 <output id="laptopVolumeOut"></output></label><input id="laptopVolume" type="range" min="0" max="100" step="5" value="70" />
@@ -83,9 +83,10 @@
       <div class="quick-audio-grid">
         <div class="quick-audio-option">
           <strong>노트북 경고 음성 변경</strong>
-          <label for="quickLaptopFile">MP3 또는 WAV 파일 선택</label>
-          <input type="file" id="quickLaptopFile" accept=".mp3,.wav,audio/mpeg,audio/wav" />
+          <label for="quickLaptopFile">MP3·WAV·MP4·WEBM 파일 선택</label>
+          <input type="file" id="quickLaptopFile" accept=".mp3,.wav,.mp4,.webm,audio/mpeg,audio/wav,video/mp4,video/webm" />
           <small id="quickLaptopInfo">파일 선택 시 노트북 경고음이 변경돼요.</small>
+          <button id="useBuiltInAlert" type="button" class="secondary">공습경보 경고음 6초 전체 적용</button>
           <label for="laptopMediaLink">영상·음성 링크 입력</label>
           <div class="media-link-row">
             <input type="url" id="laptopMediaLink" placeholder="https://example.com/video.mp4" inputmode="url" autocomplete="off" />
