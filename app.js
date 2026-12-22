@@ -175,7 +175,7 @@ async function activateSound(){if(!ac){const C=window.AudioContext||window.webki
 function stopTone(){if(!osc)return;try{osc.stop();osc.disconnect();gain.disconnect();}catch(e){}osc=null;gain=null;}
 function stopSound(){stopTone();if(audioFile){audioFile.pause();audioFile.currentTime=0;}}
 function pulse(p,ms){if(p===0)return ms%1100<170||(ms%1100>=340&&ms%1100<510);if(p===1)return ms%700<360;if(p===2)return ms%1400<960;return true;}
-function sound(active,now){if(!active||!on('laptopEnabled')||n('laptopVolume')===0){stopSound();return;}const phase=now-st.toneStart,p=n('laptopPattern');if($('laptopAudioMode').value==='file'&&audioFile){stopTone();audioFile.volume=n('laptopVolume')/100;const delay=[550,750,1800,1050][p];if(phase-st.lastFile>delay&&(audioFile.paused||audioFile.ended)){st.lastFile=phase;audioFile.currentTime=0;audioFile.play().catch(()=>{});}return;}if(audioFile)audioFile.pause();if(!pulse(p,phase)||!ac||ac.state!=='running'){stopTone();return;}if(!osc){osc=ac.createOscillator();gain=ac.createGain();osc.connect(gain);gain.connect(ac.destination);osc.start();}const hz=[1050,600,1650,(Math.floor(phase/250)%2?1500:840)][n('laptopTone')];osc.frequency.setTargetAtTime(hz,ac.currentTime,.02);gain.gain.setTargetAtTime(Math.min(.12,.11*n('laptopVolume')/100),ac.currentTime,.02);}
+function sound(active,now){if(!active||!on('laptopEnabled')||n('laptopVolume')===0){stopSound();return;}const phase=now-st.toneStart,p=n('laptopPattern');if($('laptopAudioMode').value==='file'&&audioFile){stopTone();audioFile.volume=n('laptopVolume')/100;const delay=[550,750,1800,1050][p];if(phase-st.lastFile>delay&&(audioFile.paused||audioFile.ended)){st.lastFile=phase;audioFile.currentTime=0;audioFile.play().catch(()=>{if(!audioPlaybackWarned){audioPlaybackWarned=true;notice('음성 재생이 차단됐어. 미리 듣기로 소리를 허용해.');}});}return;}if(audioFile)audioFile.pause();if(!pulse(p,phase)||!ac||ac.state!=='running'){stopTone();return;}if(!osc){osc=ac.createOscillator();gain=ac.createGain();osc.connect(gain);gain.connect(ac.destination);osc.start();}const hz=[1050,600,1650,(Math.floor(phase/250)%2?1500:840)][n('laptopTone')];osc.frequency.setTargetAtTime(hz,ac.currentTime,.02);gain.gain.setTargetAtTime(Math.min(.12,.11*n('laptopVolume')/100),ac.currentTime,.02);}
 function packet(active){if(!active||!on('arduinoEnabled'))return '0\n';return 'S,0,'+n('arduinoPattern')+','+n('arduinoVolume')+'\n';}
 function send(msg,force=false){if(!connected||!port?.writable)return;const now=performance.now();if(!force&&msg===lastPacket&&now-lastPacketAt<400)return;lastPacket=msg;lastPacketAt=now;serialQueue=serialQueue.catch(()=>{}).then(async()=>{if(!connected||!port?.writable)return;const writer=port.writable.getWriter();try{await writer.write(new TextEncoder().encode(msg));}finally{writer.releaseLock();}}).catch(()=>{notice('아두이노 통신이 끊겼어. USB를 확인해.');setConnected(false);});}
 function setConnected(v){connected=v;$('serialLight').classList.toggle('active',v);$('serialStatus').textContent=v?'아두이노 연결됨':'연결 안 됨';$('connectSerial').textContent=v?'USB 아두이노 연결 해제':'USB 아두이노 연결';$('testArduinoBuzzer').disabled=!v;if(!v)buzzerTestUntil=0;}
@@ -210,26 +210,102 @@ $('testArduinoBuzzer').addEventListener('click',()=>{
 $('startCamera').addEventListener('click',startCamera);$('stopCamera').addEventListener('click',stopCamera);$('connectSerial').addEventListener('click',connectSerial);
 
 let audioPreview=null;
+let mediaLinkCheck=0;
+let audioPlaybackWarned=false;
+const MEDIA_LINK_STORE='apparan-direct-media-link-v1';
+function selectLaptopMedia(url,label){
+  if(audioPreview){audioPreview.pause();audioPreview=null;}
+  if(audioFile){audioFile.pause();audioFile.currentTime=0;}
+  if(audioUrl?.startsWith('blob:'))URL.revokeObjectURL(audioUrl);
+  audioUrl=url;
+  audioFile=new Audio(url);
+  audioFile.preload='auto';
+  audioPlaybackWarned=false;
+  audioFile.addEventListener('error',()=>{
+    if(audioUrl===url)notice('링크 재생 실패: 직접 재생되는 영상·음성 주소를 사용해.');
+  });
+  $('laptopEnabled').checked=true;
+  $('laptopAudioMode').value='file';
+  $('laptopFileInfo').textContent=label;
+  $('quickLaptopInfo').textContent=label+' · 노트북 경고음에 적용됨';
+  refresh();save();
+}
+async function applyLaptopMediaLink(){
+  let parsed;
+  try{parsed=new URL($('laptopMediaLink').value.trim());}
+  catch(e){$('laptopMediaLinkInfo').textContent='올바른 HTTPS 링크를 입력해.';return;}
+  if(parsed.protocol!=='https:'){$('laptopMediaLinkInfo').textContent='HTTPS 주소만 지원해.';return;}
+  if(/(^\.|^|\.)(youtube\.com|youtu\.be|vimeo\.com|tiktok\.com)$/.test(parsed.hostname.toLowerCase())){
+    $('laptopMediaLinkInfo').textContent='영상 시청 페이지 대신 MP4 등의 직접 파일 주소를 넣어.';
+    return;
+  }
+  const url=parsed.href,check=++mediaLinkCheck,button=$('applyLaptopMediaLink');
+  button.disabled=true;
+  $('laptopMediaLinkInfo').textContent='링크 재생 가능 여부를 확인하고 있어.';
+  const probe=new Audio();
+  probe.preload='metadata';
+  const playable=await new Promise(resolve=>{
+    let finished=false;
+    const timeout=setTimeout(()=>finish(false),12000);
+    function finish(ok){
+      if(finished)return;
+      finished=true;
+      clearTimeout(timeout);
+      probe.removeEventListener('loadedmetadata',ready);
+      probe.removeEventListener('error',failed);
+      probe.removeAttribute('src');
+      probe.load();
+      resolve(ok);
+    }
+    function ready(){finish(true);}
+    function failed(){finish(false);}
+    probe.addEventListener('loadedmetadata',ready);
+    probe.addEventListener('error',failed);
+    probe.src=url;
+    probe.load();
+  });
+  if(check!==mediaLinkCheck)return;
+  button.disabled=false;
+  if(!playable){
+    $('laptopMediaLinkInfo').textContent='재생 확인 실패: MP4·WEBM·MP3 등의 직접 링크를 넣어.';
+    return;
+  }
+  selectLaptopMedia(url,'링크에서 불러온 영상·음성');
+  try{localStorage.setItem(MEDIA_LINK_STORE,url);}catch(e){}
+  $('laptopMediaLinkInfo').textContent='링크 적용 완료! 미리 듣기로 확인해.';
+  notice('영상·음성 링크를 노트북 경고음에 적용했어.');
+}
+function restoreLaptopMediaLink(){
+  try{
+    const saved=localStorage.getItem(MEDIA_LINK_STORE);
+    if(!saved||!saved.startsWith('https://'))return;
+    $('laptopMediaLink').value=saved;
+    audioUrl=saved;
+    audioFile=new Audio(saved);
+    audioFile.preload='auto';
+    $('laptopMediaLinkInfo').textContent='저장된 링크가 있어. 미리 듣기로 확인해.';
+    $('laptopFileInfo').textContent='저장된 영상·음성 링크';
+    $('quickLaptopInfo').textContent='저장된 영상·음성 링크';
+  }catch(e){}
+}
+$('applyLaptopMediaLink').addEventListener('click',applyLaptopMediaLink);
+$('laptopMediaLink').addEventListener('keydown',e=>{if(e.key==='Enter')applyLaptopMediaLink();});
+restoreLaptopMediaLink();
 function setLaptopVoice(f){
   if(!f)return;
   if(f.size>10*1024*1024||!/\.(mp3|wav)$/i.test(f.name)){notice('10MB 이하 MP3·WAV만 가능해.');return;}
-  if(audioPreview){audioPreview.pause();audioPreview=null;}
-  if(audioFile){audioFile.pause();audioFile.currentTime=0;}
-  if(audioUrl)URL.revokeObjectURL(audioUrl);
-  audioUrl=URL.createObjectURL(f);
-  audioFile=new Audio(audioUrl);
-  audioFile.preload='auto';
-  $('laptopEnabled').checked=true;
-  $('laptopAudioMode').value='file';
-  $('laptopFileInfo').textContent='선택된 음성: '+f.name;
-  $('quickLaptopInfo').textContent='선택된 음성: '+f.name+' · 노트북 경고음으로 적용됨';
-  refresh();save();
+  mediaLinkCheck+=1;
+  $('applyLaptopMediaLink').disabled=false;
+  try{localStorage.removeItem(MEDIA_LINK_STORE);}catch(e){}
+  $('laptopMediaLink').value='';
+  $('laptopMediaLinkInfo').textContent='업로드한 음성 파일을 사용 중이야.';
+  selectLaptopMedia(URL.createObjectURL(f),'선택된 음성: '+f.name);
   notice('노트북 경고 음성이 변경됐어.');
 }
 $('laptopFile').addEventListener('change',e=>setLaptopVoice(e.target.files?.[0]));
 $('quickLaptopFile').addEventListener('change',e=>setLaptopVoice(e.target.files?.[0]));
 $('previewVoice').addEventListener('click',async()=>{
-  if(!audioUrl){notice('먼저 노트북 MP3·WAV 파일을 선택해.');return;}
+  if(!audioUrl){notice('먼저 음성 파일이나 영상·음성 링크를 적용해.');return;}
   try{
     await activateSound();
     if(audioPreview)audioPreview.pause();
