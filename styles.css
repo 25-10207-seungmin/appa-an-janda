@@ -141,3 +141,65 @@ body.runner-playing{overflow:hidden}
 .media-link-row input[type=url]{min-width:170px;flex:1;border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:var(--panel);color:var(--text);font-size:12px}
 .media-link-row button{flex:none;margin:0;white-space:nowrap}
 #laptopMediaLinkInfo{overflow-wrap:anywhere}
+
+/* Santa boss battle and randomized runner portraits */
+.runner-player.skin-santa{background-position:0% 50%}
+.runner-player.skin-rudolph{background-position:50% 50%}
+.runner-player.skin-olaf{background-position:100% 50%}
+.runner-stage.boss-active{border-color:#ffc98b;box-shadow:inset 0 0 90px #ffb77430,0 18px 38px #00162e80}
+.runner-boss{
+  position:absolute;z-index:11;right:clamp(10px,5%,70px);
+  bottom:calc(var(--runner-ground) + 13px);
+  width:clamp(84px,13vw,166px);
+  height:min(235px,calc(100% - var(--runner-ground) - 28px));
+  min-height:85px;
+  background:#492d23 url('boss-santa.webp') center center/cover no-repeat;
+  border-radius:17px;border:3px solid #ffe0ad;
+  box-shadow:0 15px 25px #18253b9c,0 0 28px #f9ad5590;
+  pointer-events:none;
+}
+.runner-boss[hidden],.runner-boss-hp[hidden],.runner-boss-message[hidden]{display:none!important}
+.runner-boss.boss-damaged{animation:runnerBossHit .34s ease}
+@keyframes runnerBossHit{0%,100%{transform:translateX(0)}35%{transform:translateX(-8px)}70%{transform:translateX(6px)}}
+.runner-boss-hp{
+  position:absolute;z-index:19;top:clamp(8px,2vh,16px);left:50%;
+  transform:translateX(-50%);width:min(490px,66%);
+  padding:10px 14px 12px;border-radius:15px;
+  background:#261b2ce8;border:2px solid #ffd293;
+  box-shadow:0 8px 20px #1a131c75;color:#fff;
+}
+.runner-boss-title{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+.runner-boss-title strong{white-space:nowrap;color:#fff6de}
+.runner-boss-title span{color:#ffe99b;font-size:12px;white-space:nowrap}
+.runner-boss-bar{height:14px;margin-top:8px;border:1px solid #dfaaaa7d;border-radius:100px;overflow:hidden;background:#140d18}
+#runnerBossHpFill{width:100%;height:100%;background:linear-gradient(90deg,#f9565a,#ffb545);transition:width .25s ease}
+.runner-items{position:absolute;inset:0;z-index:13;pointer-events:none}
+.runner-star-item{
+  position:absolute;left:0;bottom:var(--runner-ground);
+  width:48px;height:48px;
+  background:linear-gradient(145deg,#fff9be,#ffc52b 60%,#f28d1b);
+  clip-path:polygon(50% 0%,63% 34%,98% 35%,71% 57%,80% 94%,50% 76%,19% 94%,28% 57%,2% 35%,38% 34%);
+  filter:drop-shadow(0 0 9px #fff28b);
+  will-change:transform;animation:runnerStarGlow .8s ease-in-out infinite alternate;
+}
+@keyframes runnerStarGlow{from{filter:brightness(1)}to{filter:brightness(1.3) drop-shadow(0 0 5px #fff1a1)}}
+.runner-boss-message{
+  position:absolute;z-index:23;top:26%;left:50%;transform:translateX(-50%);
+  background:#3a295cf2;border:2px solid #f6da99;color:#fffadd;
+  box-shadow:0 12px 25px #222a4c78;
+  border-radius:14px;font-weight:900;font-size:clamp(13px,2.1vw,19px);
+  text-align:center;white-space:normal;max-width:75%;
+  padding:10px 17px;pointer-events:none;
+}
+@media(max-width:720px){
+ .runner-boss-hp{top:7px;width:min(370px,82%);padding:7px 9px}
+ .runner-boss-title{font-size:10px;gap:5px}
+ .runner-boss-title span{font-size:10px}
+ .runner-boss-bar{height:9px;margin-top:5px}
+ .runner-boss{right:8px;width:88px;border-width:2px;border-radius:10px}
+ .runner-star-item{width:40px;height:40px}
+ .runner-boss-message{max-width:90%;padding:7px 10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .runner-star-item,.runner-boss.boss-damaged{animation:none}
+}
