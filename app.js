@@ -116,6 +116,7 @@ function gameTick(now,face,dt){
 
 let camera=null,mesh=null,busy=false,port=null,connected=false,serialQueue=Promise.resolve(),lastPacket='',lastPacketAt=0;
 let ac=null,osc=null,gain=null,audioFile=null,audioUrl=null,noticeTimer=null;
+let buzzerTestUntil=0;
 const n=id=>Number($(id).value),on=id=>$(id).checked;
 const stamp=s=>[Math.floor(s/3600),Math.floor(s/60)%60,Math.floor(s)%60].map(v=>String(v).padStart(2,'0')).join(':');
 function notice(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('toast').classList.remove('show'),3800);}
@@ -170,7 +171,7 @@ const canvas=$('cameraCanvas');if(!v.videoWidth)return;canvas.width=v.videoWidth
 async function model(){if(mesh)return;if(typeof FaceMesh==='undefined')throw Error('MediaPipe 불러오기 실패. 인터넷을 확인해.');mesh=new FaceMesh({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/'+f});mesh.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});mesh.onResults(received);}
 async function cameraLoop(){while(st.running){if(!busy&&$('cameraVideo').readyState>=2){busy=true;try{await mesh.send({image:$('cameraVideo')});status('AI 분석 중');}catch(e){notice('AI 분석 오류: '+e.message);stopCamera();}finally{busy=false;}}await new Promise(ok=>requestAnimationFrame(ok));}}
 async function startCamera(){if(st.running)return;if(!navigator.mediaDevices?.getUserMedia||!isSecureContext){notice('HTTPS 접속에서 카메라를 사용할 수 있어.');return;}$('startCamera').disabled=true;try{await activateSound();await model();camera=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960}},audio:false});const video=$('cameraVideo');video.srcObject=camera;await video.play();video.style.display='block';$('videoPlaceholder').hidden=true;$('videoNote').textContent='분석 중';$('stopCamera').disabled=false;st.running=true;st.prev=performance.now();st.frameAt=st.prev;status('AI 분석 중');cameraLoop();}catch(e){notice('카메라 오류: '+e.message);status('카메라 대기');$('startCamera').disabled=false;}}
-function stopCamera(){finishGame('카메라가 종료됐어.');st.running=false;st.found=false;st.closed=false;st.absentStart=0;st.closedStart=0;st.alarm=false;st.testUntil=0;updateGhost(false);if(camera)camera.getTracks().forEach(t=>t.stop());camera=null;const v=$('cameraVideo');v.pause();v.srcObject=null;v.style.display='none';$('videoPlaceholder').hidden=false;$('videoNote').textContent='카메라 꺼짐';$('startCamera').disabled=false;$('stopCamera').disabled=true;stopSound();send('0\n',true);status('AI 준비 완료');}
+function stopCamera(){buzzerTestUntil=0;finishGame('카메라가 종료됐어.');st.running=false;st.found=false;st.closed=false;st.absentStart=0;st.closedStart=0;st.alarm=false;st.testUntil=0;updateGhost(false);if(camera)camera.getTracks().forEach(t=>t.stop());camera=null;const v=$('cameraVideo');v.pause();v.srcObject=null;v.style.display='none';$('videoPlaceholder').hidden=false;$('videoNote').textContent='카메라 꺼짐';$('startCamera').disabled=false;$('stopCamera').disabled=true;stopSound();send('0\n',true);status('AI 준비 완료');}
 async function activateSound(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C();}if(ac?.state==='suspended')await ac.resume();}
 function stopTone(){if(!osc)return;try{osc.stop();osc.disconnect();gain.disconnect();}catch(e){}osc=null;gain=null;}
 function stopSound(){stopTone();if(audioFile){audioFile.pause();audioFile.currentTime=0;}}
@@ -178,7 +179,7 @@ function pulse(p,ms){if(p===0)return ms%1100<170||(ms%1100>=340&&ms%1100<510);if
 function sound(active,now){if(!active||!on('laptopEnabled')||n('laptopVolume')===0){stopSound();return;}const phase=now-st.toneStart,p=n('laptopPattern');if($('laptopAudioMode').value==='file'&&audioFile){stopTone();audioFile.volume=n('laptopVolume')/100;const delay=[550,750,1800,1050][p];if(phase-st.lastFile>delay&&(audioFile.paused||audioFile.ended)){st.lastFile=phase;audioFile.currentTime=0;audioFile.play().catch(()=>{});}return;}if(audioFile)audioFile.pause();if(!pulse(p,phase)||!ac||ac.state!=='running'){stopTone();return;}if(!osc){osc=ac.createOscillator();gain=ac.createGain();osc.connect(gain);gain.connect(ac.destination);osc.start();}const hz=[1050,600,1650,(Math.floor(phase/250)%2?1500:840)][n('laptopTone')];osc.frequency.setTargetAtTime(hz,ac.currentTime,.02);gain.gain.setTargetAtTime(Math.min(.12,.11*n('laptopVolume')/100),ac.currentTime,.02);}
 function packet(active){if(!active||!on('arduinoEnabled'))return '0\n';return $('arduinoMode').value==='dfplayer'?'V,'+n('arduinoPattern')+','+n('arduinoVolume')+'\n':'S,'+n('arduinoTone')+','+n('arduinoPattern')+','+n('arduinoVolume')+'\n';}
 function send(msg,force=false){if(!connected||!port?.writable)return;const now=performance.now();if(!force&&msg===lastPacket&&now-lastPacketAt<400)return;lastPacket=msg;lastPacketAt=now;serialQueue=serialQueue.catch(()=>{}).then(async()=>{if(!connected||!port?.writable)return;const writer=port.writable.getWriter();try{await writer.write(new TextEncoder().encode(msg));}finally{writer.releaseLock();}}).catch(()=>{notice('아두이노 통신이 끊겼어. USB를 확인해.');setConnected(false);});}
-function setConnected(v){connected=v;$('serialLight').classList.toggle('active',v);$('serialStatus').textContent=v?'아두이노 연결됨':'연결 안 됨';$('connectSerial').textContent=v?'USB 아두이노 연결 해제':'USB 아두이노 연결';}
+function setConnected(v){connected=v;$('serialLight').classList.toggle('active',v);$('serialStatus').textContent=v?'아두이노 연결됨':'연결 안 됨';$('connectSerial').textContent=v?'USB 아두이노 연결 해제':'USB 아두이노 연결';$('testArduinoBuzzer').disabled=!v;if(!v)buzzerTestUntil=0;}
 async function connectSerial(){if(connected){send('0\n',true);await serialQueue.catch(()=>{});setConnected(false);try{await port.close();}catch(e){}port=null;return;}if(!navigator.serial||!isSecureContext){notice('Chrome·Edge HTTPS에서 USB 연결이 가능해.');return;}try{port=await navigator.serial.requestPort();await port.open({baudRate:9600});setConnected(true);notice('아두이노 연결됨');setTimeout(()=>send('0\n',true),1800);}catch(e){if(e.name!=='NotFoundError')notice('USB 연결 실패: '+e.message);setConnected(false);}}
 function tick(){const now=performance.now(),dt=st.prev?Math.max(0,Math.min(.5,(now-st.prev)/1000)):0;st.prev=now;const face=st.running&&st.found&&now-st.frameAt<1300;let secs=0,absent=0;
 if(st.running&&face){if(st.absentStart){if(now-st.absentStart>=n('absenceAfter')*1000+n('restTarget')*60000){st.session=0;st.rest=false;st.alarms=[];}st.absentStart=0;}st.focus+=dt;st.session+=dt;if(st.closed){if(!st.closedStart)st.closedStart=now;secs=(now-st.closedStart)/1000;}else st.closedStart=0;if(now-st.lastSample>250){st.samples.push([now,st.closed]);st.lastSample=now;}}
@@ -187,7 +188,7 @@ st.samples=st.samples.filter(s=>now-s[0]<60000);st.alarms=st.alarms.filter(t=>no
 const detected=face&&secs>=n('alarmAfter');if(detected&&!st.priorAlarm)st.alarms.push(now);st.priorAlarm=detected;
 if(!st.rest&&st.running){if(st.session>=n('restInterval')*60){st.rest=true;st.restText='공부 시간이 길어졌어. 쉬어 가자.';}else if(st.alarms.length>=2){st.rest=true;st.restText='눈 감김 경고가 반복됐어. 휴식을 권장해.';}else if(st.session>=30&&st.samples.length>=30&&proportion>=.22){st.rest=true;st.restText='눈 감김 비율이 높아. 휴식을 권장해.';}}
 gameTick(now,face,dt);
-const active=(on('alarmEnabled')&&detected)||st.testUntil>now;if(active&&!st.alarm){st.toneStart=now;st.lastFile=-1;}st.alarm=active;sound(active,now);send(packet(active));updateGhost(active);
+const active=(on('alarmEnabled')&&detected)||st.testUntil>now;if(active&&!st.alarm){st.toneStart=now;st.lastFile=-1;}st.alarm=active;sound(active,now);send(packet(active||buzzerTestUntil>now));updateGhost(active);
 $('focusTotal').textContent=stamp(st.focus);$('focusSession').textContent=stamp(st.session);$('closedRatio').textContent=Math.round(proportion*100)+'%';$('alarmCount').textContent=st.alarms.length+'회';$('closedFor').textContent=secs.toFixed(1)+'초';$('absentFor').textContent=absent.toFixed(1)+'초';$('earValue').textContent=face?st.ear.toFixed(3):'—';
 const pill=$('eyeState');pill.className='state-pill';pill.textContent=!st.running?'대기 중':!face?'얼굴 미인식':detected?'경고':st.closed?'눈 감김':'눈 뜸';pill.classList.add(!st.running?'idle':!face||st.closed?'warn':detected?'alarm':'good');
 const light=$('statusLight');light.className='status-dot';$('studyState').textContent=!st.running?'분석 준비 중':!face&&absent>=n('absenceAfter')?'자리 이탈 · 타이머 정지':active?'눈 감김 경고':!face?'얼굴 인식 대기':'공부 시간 측정 중';$('statusDescription').textContent=!st.running?'카메라를 켜면 기록해.':active?'눈을 뜨면 경고음이 멈춰.':!face?'얼굴이 보이면 기록을 계속해.':'공부 시간을 기록 중이야.';$('focusDesc').textContent=face?'집중 시간 측정 중':'얼굴 인식 대기';if(active)light.classList.add('danger');else if(face)light.classList.add('active');
@@ -199,6 +200,15 @@ $('gameToggle').addEventListener('click',toggleGame);
 renderGameRanking();renderGameNumbers();
 $('ghostFile').addEventListener('change',e=>setGhostPhoto(e.target.files?.[0]));
 $('ghostReset').addEventListener('click',resetGhostPhoto);
+$('testArduinoBuzzer').addEventListener('click',()=>{
+  if(!connected){notice('먼저 USB 아두이노를 연결해.');return;}
+  if(!on('arduinoEnabled')){notice('아두이노 소리 사용을 켜줘.');return;}
+  if($('arduinoMode').value!=='buzzer'){notice('출력 장치를 기존 부저로 바꿔.');return;}
+  if(n('arduinoVolume')<=0){notice('아두이노 음량을 올려줘.');return;}
+  buzzerTestUntil=performance.now()+4000;
+  send(packet(true),true);
+  notice('4초 동안 부저 단독 시험 중이야.');
+});
 $('startCamera').addEventListener('click',startCamera);$('stopCamera').addEventListener('click',stopCamera);$('connectSerial').addEventListener('click',connectSerial);
 
 let audioPreview=null;
