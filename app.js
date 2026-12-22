@@ -5,113 +5,194 @@ const keys=['restInterval','restTarget','absenceAfter','alarmEnabled','alarmAfte
 const LE=[33,160,158,133,153,144],RE=[362,385,387,263,373,380];
 const st={running:false,found:false,closed:false,ear:0,frameAt:0,absentStart:0,closedStart:0,focus:0,session:0,prev:0,alarms:[],samples:[],lastSample:0,alarm:false,priorAlarm:false,testUntil:0,rest:false,restText:'',toneStart:0,lastFile:-1};
 
-/* Short eye-open rounds: normal blinking is allowed, no clicks. */
-const game={playing:false,nickname:'게스트',score:0,combo:0,round:0,active:null,nextAt:0,startAt:0,endsAt:0,observed:0,openTime:0,closedRun:0,longClosed:false,missing:0};
-const gameNames={olaf:'올라프',rudolph:'루돌프',santa:'산타 보스'};
-const GAME_RANK_KEY='apparan-game-rank-v3';
-// Existing ranks are retired; each browser starts the new ranking empty.
-try{localStorage.removeItem('apparan-game-rank-v1');localStorage.removeItem('apparan-game-rank-v2');}catch(e){}
+/* Full-screen endless runner. Brief blink onsets trigger jumps; long eye closure gives no advantage. */
+const GAME_RANK_KEY='apparan-blink-runner-v1';
+const game={
+  playing:false,nickname:'게스트',points:0,dodges:0,hits:0,
+  clock:0,spawnAt:1.7,obstacles:[],y:0,vy:0,
+  lastFrameAt:0,lastHudAt:0,lastJumpAt:0,frame:0,
+  closedLast:false,readyForBlink:false,flashUntil:0
+};
 function readGameRanking(){
-  try{const raw=JSON.parse(localStorage.getItem(GAME_RANK_KEY)||'[]');return Array.isArray(raw)?raw.filter(x=>typeof x.name==='string'&&Number.isFinite(x.score)).slice(0,10):[];}
+  try{const a=JSON.parse(localStorage.getItem(GAME_RANK_KEY)||'[]');return Array.isArray(a)?a.filter(x=>typeof x.name==='string'&&Number.isFinite(x.score)).slice(0,10):[];}
   catch(e){return [];}
 }
 function renderGameRanking(){
   const list=$('gameRanking');list.replaceChildren();
   const records=readGameRanking();
-  if(!records.length){const li=document.createElement('li');li.textContent='첫 기록을 만들어 봐!';list.append(li);return;}
-  records.forEach((entry,i)=>{const li=document.createElement('li');li.textContent=(i+1)+'위 '+entry.name+' '+entry.score.toLocaleString()+'점';list.append(li);});
+  if(!records.length){
+    const li=document.createElement('li');
+    li.textContent='첫 기록을 만들어 봐!';
+    list.append(li);return;
+  }
+  records.forEach((entry,i)=>{
+    const li=document.createElement('li');
+    li.textContent=(i+1)+'위 '+entry.name+' '+entry.score.toLocaleString()+'점';
+    list.append(li);
+  });
 }
 function saveGameRanking(){
-  if(game.score<=0)return;
+  const score=Math.floor(game.points);
+  if(score<=0)return;
   const records=readGameRanking(),name=game.nickname;
   const found=records.find(x=>x.name===name);
-  if(found)found.score=Math.max(found.score,game.score);
-  else records.push({name,score:game.score});
+  if(found)found.score=Math.max(found.score,score);
+  else records.push({name,score});
   records.sort((a,b)=>b.score-a.score);
   try{localStorage.setItem(GAME_RANK_KEY,JSON.stringify(records.slice(0,10)));}catch(e){}
   renderGameRanking();
 }
 function renderGameNumbers(){
-  $('gameScore').textContent=game.score.toLocaleString()+'점';
-  $('gameCombo').textContent=game.combo+'콤보';
-  $('gameRound').textContent=String(game.round);
+  const pts=Math.floor(game.points).toLocaleString();
+  $('gameScore').textContent=pts+'점';
+  $('gameDodges').textContent=game.dodges+'개';
+  $('gameHits').textContent=game.hits+'회';
+  $('runnerScore').textContent=pts;
+  $('runnerDodges').textContent=String(game.dodges);
+  $('runnerHits').textContent=String(game.hits);
 }
-function gameAnnouncement(badge,title,info,name){
-  $('gameEventBadge').textContent=badge;
-  $('gameEventName').textContent=title;
-  $('gameEventInfo').textContent=info;
-  const picture=$('gameEventImage');
-  const appearing=!!name&&(badge==='BOSS ROUND'||badge==='NORMAL ROUND');
-  picture.className='character-image game-event-image'+(name?' '+name:'');
-  picture.hidden=!appearing;
-  document.querySelectorAll('.character-card').forEach(card=>card.classList.toggle('active',card.dataset.character===name));
+function jumpGame(){
+  if(!game.playing||!st.running||!st.found||performance.now()-st.frameAt>1300)return;
+  if(game.y>1||game.vy>0)return;
+  if(performance.now()-game.lastJumpAt<250)return;
+  game.vy=630;
+  game.lastJumpAt=performance.now();
+  $('runnerPlayer').classList.add('jumping');
+}
+function gameEyeUpdate(face,closed){
+  if(!game.playing)return;
+  if(!face){
+    game.closedLast=false;
+    game.readyForBlink=false;
+    $('runnerEyeStatus').textContent='얼굴 인식 대기';
+    return;
+  }
+  if(!closed)game.readyForBlink=true;
+  if(closed&&!game.closedLast&&game.readyForBlink){
+    game.readyForBlink=false;
+    jumpGame();
+  }
+  game.closedLast=closed;
+  $('runnerEyeStatus').textContent=closed?'눈 감음 · 점프!':'눈 뜸 · 점프 준비';
+}
+function spawnObstacle(stageWidth){
+  const kind=Math.random()<.56?'log':'spikes';
+  const width=kind==='log'?56:65;
+  const height=kind==='log'?55:64;
+  const el=document.createElement('div');
+  el.className='runner-obstacle '+kind;
+  el.style.width=width+'px';
+  el.style.height=height+'px';
+  $('runnerObstacles').appendChild(el);
+  game.obstacles.push({x:stageWidth+30,width,height,hit:false,passed:false,el});
+}
+function gameImpact(){
+  game.hits+=1;
+  game.points=Math.max(0,game.points-100);
+  game.flashUntil=performance.now()+850;
+  const impact=$('runnerImpact');
+  impact.textContent='장애물 충돌  -100점';
+  impact.hidden=false;
+  $('runnerStage').classList.add('runner-hit');
+}
+function gameFrame(now){
+  if(!game.playing)return;
+  const dt=Math.min(.05,Math.max(0,(now-game.lastFrameAt)/1000));
+  game.lastFrameAt=now;
+  game.frame=requestAnimationFrame(gameFrame);
+  const face=st.running&&st.found&&now-st.frameAt<1300;
+  $('runnerPause').hidden=face;
+  if(!face){
+    $('runnerEyeStatus').textContent='얼굴을 카메라에 보여줘';
+    return; // Face lost: pause both movement and scoring.
+  }
+  game.clock+=dt;
+  game.points+=15*dt; // Constant point gain; no eye-closure penalty.
+  game.vy-=1800*dt;
+  game.y=Math.max(0,game.y+game.vy*dt);
+  if(game.y===0){
+    game.vy=0;
+    $('runnerPlayer').classList.remove('jumping');
+  }
+  $('runnerPlayer').style.bottom='calc(var(--runner-ground) + '+Math.round(game.y)+'px)';
+  const stage=$('runnerStage'),player=$('runnerPlayer');
+  const left=player.offsetLeft+13,right=player.offsetLeft+player.offsetWidth-13;
+  const speed=Math.min(380,240+game.clock*.65);
+  if(game.clock>=game.spawnAt){
+    spawnObstacle(stage.clientWidth);
+    game.spawnAt=game.clock+Math.max(1.52,2.15-game.clock*.003)+Math.random()*.65;
+  }
+  for(let i=game.obstacles.length-1;i>=0;i--){
+    const obstacle=game.obstacles[i];
+    obstacle.x-=speed*dt;
+    obstacle.el.style.transform='translate3d('+Math.round(obstacle.x)+'px,0,0)';
+    if(!obstacle.hit&&obstacle.x+obstacle.width-8>left&&obstacle.x+9<right&&game.y<obstacle.height-9){
+      obstacle.hit=true;
+      gameImpact();
+    }
+    if(!obstacle.passed&&obstacle.x+obstacle.width<left){
+      obstacle.passed=true;
+      if(!obstacle.hit)game.dodges+=1;
+    }
+    if(obstacle.x+obstacle.width< -5){
+      obstacle.el.remove();
+      game.obstacles.splice(i,1);
+    }
+  }
+  if(!$('runnerImpact').hidden&&now>game.flashUntil){
+    $('runnerImpact').hidden=true;
+    stage.classList.remove('runner-hit');
+  }
+  if(now-game.lastHudAt>75){
+    renderGameNumbers();
+    game.lastHudAt=now;
+  }
 }
 function finishGame(message='게임 종료'){
   if(!game.playing)return;
-  game.playing=false;game.active=null;
+  game.playing=false;
+  cancelAnimationFrame(game.frame);
+  $('runnerOverlay').hidden=true;
+  document.body.classList.remove('runner-playing');
+  const preview=$('runnerCameraPreview');
+  preview.pause();
+  preview.srcObject=null;
+  $('runnerObstacles').replaceChildren();
+  $('runnerImpact').hidden=true;
+  $('runnerStage').classList.remove('runner-hit');
+  $('gameToggle').textContent='전체 화면으로 게임 시작';
+  renderGameNumbers();
   saveGameRanking();
-  $('gameToggle').textContent='게임 시작';
-  $('gameProgressFill').style.width='0%';
-  $('gameEventTime').textContent='최고 기록은 이 브라우저에 저장돼요.';
-  gameAnnouncement('게임 종료',message,'최종 점수 '+game.score.toLocaleString()+'점');
+  notice(message+' · '+Math.floor(game.points).toLocaleString()+'점');
 }
 function toggleGame(){
   if(game.playing){finishGame();return;}
-  if(!st.running){notice('카메라를 먼저 시작해 줘.');return;}
+  if(!st.running){notice('먼저 카메라를 켜줘.');return;}
   game.playing=true;
   game.nickname=$('gameNickname').value.trim().slice(0,12)||'게스트';
-  game.score=0;game.combo=0;game.round=0;game.active=null;
-  game.nextAt=performance.now()+1800;
-  $('gameToggle').textContent='게임 종료';
-  $('gameProgressFill').style.width='0%';
-  $('gameEventTime').textContent='곧 첫 캐릭터가 나타나요.';
-  gameAnnouncement('준비','자동 채점 시작','클릭 없이 눈 인식으로 점수를 얻어요.');
+  game.points=0;game.dodges=0;game.hits=0;
+  game.clock=0;game.spawnAt=1.7;game.obstacles=[];
+  game.y=0;game.vy=0;game.lastJumpAt=0;game.lastHudAt=0;
+  game.flashUntil=0;game.closedLast=!!st.closed;
+  game.readyForBlink=!!st.found&&!st.closed;
+  $('runnerObstacles').replaceChildren();
+  $('runnerPlayer').style.bottom='var(--runner-ground)';
+  $('runnerPlayer').classList.remove('jumping');
+  $('runnerImpact').hidden=true;
+  $('runnerPause').hidden=true;
+  $('runnerEyeStatus').textContent=st.found?'눈 뜸 · 점프 준비':'얼굴 인식 대기';
+  document.body.classList.add('runner-playing');
+  $('runnerOverlay').hidden=false;
+  $('gameToggle').textContent='게임 진행 중';
+  const preview=$('runnerCameraPreview');
+  preview.srcObject=camera;
+  preview.play().catch(()=>{});
+  game.lastFrameAt=performance.now();
   renderGameNumbers();
+  game.frame=requestAnimationFrame(gameFrame);
 }
-function gameTick(now,face,dt){
-  if(!game.playing)return;
-  if(!st.running){finishGame('카메라가 종료됐어.');return;}
-  if(!game.active){
-    if(now<game.nextAt){$('gameEventTime').textContent='다음 등장까지 '+Math.ceil((game.nextAt-now)/1000)+'초';return;}
-    game.round+=1;
-    const roll=Math.random();
-    const name=roll<0.02?'santa':roll<0.51?'olaf':'rudolph';
-    game.active=name;game.startAt=now;game.endsAt=now+(name==='santa'?6000:5000);
-    game.openTime=0;game.observed=0;game.closedRun=0;game.longClosed=false;game.missing=0;
-    gameAnnouncement(name==='santa'?'BOSS ROUND':'NORMAL ROUND',gameNames[name]+' 등장!',name==='santa'?'눈 뜨기 미션 성공 시 +300점':'눈 뜨기 미션 성공 시 +100점',name);
-    renderGameNumbers();
-  }
-  const name=game.active;
-  if(face){
-    game.observed+=dt;
-    if(st.closed){game.closedRun+=dt;if(game.closedRun>=1.3)game.longClosed=true;}
-    else{game.openTime+=dt;game.closedRun=0;}
-  }else game.missing+=dt;
-  const span=game.endsAt-game.startAt;
-  $('gameProgressFill').style.width=Math.max(0,Math.min(100,(now-game.startAt)/span*100))+'%';
-  $('gameEventTime').textContent='남은 시간 '+Math.max(0,Math.ceil((game.endsAt-now)/1000))+'초';
-  if(now<game.endsAt)return;
-  const boss=name==='santa',needOpen=boss?3:2.5;
-  const valid=game.observed>=(boss?4:3.2)&&game.missing<1.8;
-  if(!valid){
-    gameAnnouncement('무효 처리',gameNames[name]+' 인식 실패','얼굴 인식이 부족해 점수는 그대로야.',name);
-  }else if(!game.longClosed&&game.openTime>=needOpen){
-    game.combo+=1;
-    const comboBonus=game.combo%3===0?50:0;
-    const reward=(boss?300:100)+comboBonus;
-    game.score+=reward;
-    gameAnnouncement('미션 성공',gameNames[name]+' 클리어!',reward+'점 획득'+(comboBonus?' · 콤보 보너스 포함':''),name);
-    saveGameRanking();
-  }else{
-    const loss=boss?200:80;
-    game.score=Math.max(0,game.score-loss);
-    game.combo=0;
-    gameAnnouncement('미션 실패',gameNames[name]+' 놓쳤어','-'+loss+'점 · 다음 미션에 도전해.',name);
-  }
-  game.active=null;
-  game.nextAt=now+12000+Math.random()*5000;
-  $('gameProgressFill').style.width='0%';
-  renderGameNumbers();
+function gameTick(now,face){
+  if(game.playing&&!st.running)finishGame('카메라 연결 종료');
 }
 
 let camera=null,mesh=null,busy=false,port=null,connected=false,serialQueue=Promise.resolve(),lastPacket='',lastPacketAt=0;
@@ -166,6 +247,7 @@ function resetGhostPhoto(){
 function ratio(points,inds,w,h){const d=(a,b)=>Math.hypot((points[a].x-points[b].x)*w,(points[a].y-points[b].y)*h),horizontal=d(inds[0],inds[3]);return horizontal>1?(d(inds[1],inds[5])+d(inds[2],inds[4]))/(2*horizontal):1;}
 function received(r){if(!st.running)return;const v=$('cameraVideo'),pts=r.multiFaceLandmarks&&r.multiFaceLandmarks[0];st.frameAt=performance.now();st.found=false;st.closed=false;
 if(pts&&v.videoWidth){const l=ratio(pts,LE,v.videoWidth,v.videoHeight),rr=ratio(pts,RE,v.videoWidth,v.videoHeight);st.ear=(l+rr)/2;st.closed=l<n('earThreshold')&&rr<n('earThreshold');st.found=true;}
+gameEyeUpdate(st.found,st.closed);
 const canvas=$('cameraCanvas');if(!v.videoWidth)return;canvas.width=v.videoWidth;canvas.height=v.videoHeight;const ctx=canvas.getContext('2d');if(pts&&on('showLandmarks')){ctx.fillStyle='#6bdff6';for(const i of LE.concat(RE)){ctx.beginPath();ctx.arc(pts[i].x*canvas.width,pts[i].y*canvas.height,3,0,7);ctx.fill();}}}
 async function model(){if(mesh)return;if(typeof FaceMesh==='undefined')throw Error('MediaPipe 불러오기 실패. 인터넷을 확인해.');mesh=new FaceMesh({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/'+f});mesh.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});mesh.onResults(received);}
 async function cameraLoop(){while(st.running){if(!busy&&$('cameraVideo').readyState>=2){busy=true;try{await mesh.send({image:$('cameraVideo')});status('AI 분석 중');}catch(e){notice('AI 분석 오류: '+e.message);stopCamera();}finally{busy=false;}}await new Promise(ok=>requestAnimationFrame(ok));}}
@@ -184,7 +266,7 @@ function tick(){const now=performance.now(),dt=st.prev?Math.max(0,Math.min(.5,(n
 if(st.running&&face){if(st.absentStart){if(now-st.absentStart>=n('absenceAfter')*1000+n('restTarget')*60000){st.session=0;st.rest=false;st.alarms=[];}st.absentStart=0;}st.focus+=dt;st.session+=dt;if(st.closed){if(!st.closedStart)st.closedStart=now;secs=(now-st.closedStart)/1000;}else st.closedStart=0;if(now-st.lastSample>250){st.samples.push([now,st.closed]);st.lastSample=now;}}
 else{st.closedStart=0;if(st.running){if(!st.absentStart)st.absentStart=now;absent=(now-st.absentStart)/1000;if(absent<n('absenceAfter')){st.focus+=dt;st.session+=dt;}}}
 st.samples=st.samples.filter(s=>now-s[0]<60000);st.alarms=st.alarms.filter(t=>now-t<600000);const proportion=st.samples.length?st.samples.filter(x=>x[1]).length/st.samples.length:0;
-const detected=face&&secs>=n('alarmAfter');if(detected&&!st.priorAlarm)st.alarms.push(now);st.priorAlarm=detected;
+const detected=face&&secs>=n('alarmAfter')&&!game.playing;if(detected&&!st.priorAlarm)st.alarms.push(now);st.priorAlarm=detected;
 if(!st.rest&&st.running){if(st.session>=n('restInterval')*60){st.rest=true;st.restText='공부 시간이 길어졌어. 쉬어 가자.';}else if(st.alarms.length>=2){st.rest=true;st.restText='눈 감김 경고가 반복됐어. 휴식을 권장해.';}else if(st.session>=30&&st.samples.length>=30&&proportion>=.22){st.rest=true;st.restText='눈 감김 비율이 높아. 휴식을 권장해.';}}
 gameTick(now,face,dt);
 const active=(on('alarmEnabled')&&detected)||st.testUntil>now;if(active&&!st.alarm){st.toneStart=now;st.lastFile=-1;}st.alarm=active;sound(active,now);send(packet(active||buzzerTestUntil>now));updateGhost(active);
@@ -196,6 +278,16 @@ $('restCard').classList.toggle('alert',st.rest);$('restTitle').textContent=st.re
 restore();refresh();keys.forEach(k=>$(k).addEventListener($(k).type==='range'?'input':'change',()=>{refresh();save();send(packet(st.alarm),true);}));
 document.querySelectorAll('.theme-btn').forEach(b=>b.addEventListener('click',()=>{document.body.dataset.theme=b.dataset.target;refresh();save();}));
 $('gameToggle').addEventListener('click',toggleGame);
+$('runnerExit').addEventListener('click',()=>finishGame());
+$('runnerJump').addEventListener('click',jumpGame);
+document.addEventListener('keydown',e=>{
+  if(!game.playing)return;
+  if(e.key==='Escape'){finishGame();return;}
+  if((e.code==='Space'||e.code==='ArrowUp')&&!e.repeat){
+    e.preventDefault();
+    jumpGame();
+  }
+});
 renderGameRanking();renderGameNumbers();
 $('ghostFile').addEventListener('change',e=>setGhostPhoto(e.target.files?.[0]));
 $('ghostReset').addEventListener('click',resetGhostPhoto);
