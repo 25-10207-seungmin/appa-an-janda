@@ -16,6 +16,8 @@ const game={
   bossNextAt:25,itemSpawnAt:0,bossItems:[],bossStars:0,bossClears:0,
   bossMessageUntil:0
 };
+const BOSS_REQUIRED_STARS=10;
+const BOSS_STAR_DAMAGE=1000;
 const runnerSkinNames={santa:'산타',rudolph:'루돌프',olaf:'올라프'};
 function pickRunnerSkin(){
   const roll=Math.random();
@@ -117,7 +119,7 @@ function gameImpact(){
 function updateBossHp(){
   $('runnerBossHpText').textContent='보스 HP '+game.bossHp.toLocaleString()+' / 10,000';
   $('runnerBossHpFill').style.width=Math.max(0,100*game.bossHp/game.bossMaxHp)+'%';
-  $('runnerBossStars').textContent='별 '+game.bossStars+' / 4';
+  $('runnerBossStars').textContent='별 '+game.bossStars+' / '+BOSS_REQUIRED_STARS;
 }
 function bossMessage(text,now){
   const el=$('runnerBossMessage');
@@ -133,7 +135,8 @@ function startBossBattle(now){
   game.bossActive=true;
   game.bossHp=game.bossMaxHp;
   game.bossStars=0;
-  game.itemSpawnAt=game.clock+0.75;
+  game.itemSpawnAt=game.clock+1.6;
+  game.spawnAt=game.clock+1.1;
   game.bossNextAt=Infinity;
   for(const obstacle of game.obstacles)obstacle.el.remove();
   game.obstacles=[];
@@ -141,7 +144,7 @@ function startBossBattle(now){
   $('runnerBossHpWrap').hidden=false;
   $('runnerStage').classList.add('boss-active');
   updateBossHp();
-  bossMessage('산타 보스 등장! 황금별 4개를 모아라!',now);
+  bossMessage('산타 보스 등장! 장애물을 피하고 황금별 10개를 모아라!',now);
 }
 function endBossBattle(now){
   game.bossActive=false;
@@ -159,10 +162,10 @@ function endBossBattle(now){
 function collectBossStar(now){
   if(!game.bossActive)return;
   game.bossStars++;
-  game.bossHp=Math.max(0,game.bossHp-2500);
+  game.bossHp=Math.max(0,game.bossHp-BOSS_STAR_DAMAGE);
   updateBossHp();
   if(game.bossHp<=0){endBossBattle(now);return;}
-  bossMessage('황금별 획득! 보스 -2,500 HP',now);
+  bossMessage('황금별 획득! 보스 -1,000 HP',now);
   $('runnerBoss').classList.remove('boss-damaged');
   void $('runnerBoss').offsetWidth;
   $('runnerBoss').classList.add('boss-damaged');
@@ -202,14 +205,17 @@ function gameFrame(now){
   const left=player.offsetLeft+13,right=player.offsetLeft+player.offsetWidth-13;
   const speed=Math.min(380,240+game.clock*.65);
   if(!game.bossActive&&game.clock>=game.bossNextAt)startBossBattle(now);
-  if(game.bossActive){
-    if(game.clock>=game.itemSpawnAt){
-      spawnBossItem(stage);
-      game.itemSpawnAt=game.clock+1.85+Math.random()*.65;
-    }
-  }else if(game.clock>=game.spawnAt){
+  if(game.bossActive&&game.clock>=game.itemSpawnAt){
+    spawnBossItem(stage);
+    // Fewer collectible stars: approximately one every 3.3 to 4.4 seconds.
+    game.itemSpawnAt=game.clock+3.3+Math.random()*1.1;
+  }
+  // Obstacles keep appearing during the boss fight, too.
+  if(game.clock>=game.spawnAt){
     spawnObstacle(stage.clientWidth);
-    game.spawnAt=game.clock+Math.max(1.52,2.15-game.clock*.003)+Math.random()*.65;
+    game.spawnAt=game.clock+(game.bossActive
+      ? 1.7+Math.random()*.65
+      : Math.max(1.52,2.15-game.clock*.003)+Math.random()*.65);
   }
   for(let i=game.obstacles.length-1;i>=0;i--){
     const obstacle=game.obstacles[i];
