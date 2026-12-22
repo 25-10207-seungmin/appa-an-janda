@@ -156,7 +156,32 @@ function updateBossWarning(now){
   startBossBattle(now);
   return true;
 }
+function stopBossIntro(){
+  $('bossIntroPlayer')?.remove();
+}
+function playBossIntro(){
+  stopBossIntro();
+  const panel=document.createElement('div');
+  panel.id='bossIntroPlayer';
+  panel.style.cssText='position:fixed;right:10px;bottom:10px;z-index:10000;display:grid;background:#101522;border-radius:10px;overflow:hidden';
+  const close=document.createElement('button');
+  close.type='button';
+  close.textContent='등장음 끄기 ×';
+  close.onclick=stopBossIntro;
+  const frame=document.createElement('iframe');
+  frame.title='보스 등장음';
+  frame.width=Math.max(200,Math.min(356,Math.floor(innerWidth*.26)));
+  frame.height=200;
+  frame.style.border='0';
+  frame.allow='autoplay; encrypted-media';
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.src='https://www.youtube.com/embed/dN1_ZeKTvV8?autoplay=1&playsinline=1&end=8';
+  panel.append(close,frame);
+  $('runnerOverlay').append(panel);
+  setTimeout(()=>panel.remove(),15000);
+}
 function startBossBattle(now){
+  playBossIntro();
   game.bossActive=true;
   game.bossEntering=true;
   game.bossEntranceUntil=game.clock+2.2;
@@ -195,6 +220,7 @@ function updateBossEntrance(now){
   return true;
 }
 function endBossBattle(now){
+  stopBossIntro();
   game.bossActive=false;
   game.bossEntering=false;
   $('runnerBossPortal').hidden=true;
@@ -321,6 +347,7 @@ function gameFrame(now){
   }
 }
 function finishGame(message='게임 종료'){
+  stopBossIntro();
   if(!game.playing)return;
   game.playing=false;
   cancelAnimationFrame(game.frame);
