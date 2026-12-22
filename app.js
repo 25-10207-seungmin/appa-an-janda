@@ -342,11 +342,17 @@ for(const k of ['arduinoPattern','arduinoVolume'])$(k).disabled=!on('arduinoEnab
 updateGhost(st.alarm);
 }
 let ghostPhotoUrl=null;
-function updateGhost(active){
+let ghostVisibleUntil=0;
+const GHOST_HOLD_MS=1800;
+function updateGhost(active,clearImmediately=false){
   const mode=$('ghostMode').value;
-  const show=mode==='always'||(mode==='alarm'&&active);
+  const now=performance.now();
+  // Keep the picture visible for 1.8 seconds after the alarm ends.
+  if(clearImmediately||mode==='off')ghostVisibleUntil=0;
+  else if(active)ghostVisibleUntil=now+GHOST_HOLD_MS;
+  const fullScreen=mode!=='off'&&(active||now<ghostVisibleUntil);
+  const show=mode==='always'||(mode==='alarm'&&fullScreen);
   const display=$('ghostDisplay');
-  const fullScreen=show&&active;
   // Move to document body so the camera frame cannot crop the full-screen alert.
   const target=fullScreen?document.body:$('videoFrame');
   if(display.parentElement!==target)target.appendChild(display);
@@ -381,7 +387,7 @@ const canvas=$('cameraCanvas');if(!v.videoWidth)return;canvas.width=v.videoWidth
 async function model(){if(mesh)return;if(typeof FaceMesh==='undefined')throw Error('MediaPipe 불러오기 실패. 인터넷을 확인해.');mesh=new FaceMesh({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/'+f});mesh.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});mesh.onResults(received);}
 async function cameraLoop(){while(st.running){if(!busy&&$('cameraVideo').readyState>=2){busy=true;try{await mesh.send({image:$('cameraVideo')});status('AI 분석 중');}catch(e){notice('AI 분석 오류: '+e.message);stopCamera();}finally{busy=false;}}await new Promise(ok=>requestAnimationFrame(ok));}}
 async function startCamera(){if(st.running)return;if(!navigator.mediaDevices?.getUserMedia||!isSecureContext){notice('HTTPS 접속에서 카메라를 사용할 수 있어.');return;}$('startCamera').disabled=true;try{await activateSound();await model();camera=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960}},audio:false});const video=$('cameraVideo');video.srcObject=camera;await video.play();video.style.display='block';$('videoPlaceholder').hidden=true;$('videoNote').textContent='분석 중';$('stopCamera').disabled=false;st.running=true;st.prev=performance.now();st.frameAt=st.prev;status('AI 분석 중');cameraLoop();}catch(e){notice('카메라 오류: '+e.message);status('카메라 대기');$('startCamera').disabled=false;}}
-function stopCamera(){buzzerTestUntil=0;finishGame('카메라가 종료됐어.');st.running=false;st.found=false;st.closed=false;st.absentStart=0;st.closedStart=0;st.alarm=false;st.testUntil=0;updateGhost(false);if(camera)camera.getTracks().forEach(t=>t.stop());camera=null;const v=$('cameraVideo');v.pause();v.srcObject=null;v.style.display='none';$('videoPlaceholder').hidden=false;$('videoNote').textContent='카메라 꺼짐';$('startCamera').disabled=false;$('stopCamera').disabled=true;stopSound();send('0\n',true);status('AI 준비 완료');}
+function stopCamera(){buzzerTestUntil=0;finishGame('카메라가 종료됐어.');st.running=false;st.found=false;st.closed=false;st.absentStart=0;st.closedStart=0;st.alarm=false;st.testUntil=0;updateGhost(false,true);if(camera)camera.getTracks().forEach(t=>t.stop());camera=null;const v=$('cameraVideo');v.pause();v.srcObject=null;v.style.display='none';$('videoPlaceholder').hidden=false;$('videoNote').textContent='카메라 꺼짐';$('startCamera').disabled=false;$('stopCamera').disabled=true;stopSound();send('0\n',true);status('AI 준비 완료');}
 async function activateSound(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C();}if(ac?.state==='suspended')await ac.resume();}
 function stopTone(){if(!osc)return;try{osc.stop();osc.disconnect();gain.disconnect();}catch(e){}osc=null;gain=null;}
 function stopSound(){stopTone();if(audioFile){audioFile.pause();audioFile.currentTime=0;}}
