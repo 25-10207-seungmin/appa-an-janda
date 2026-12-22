@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="light dark" />
   <meta name="description" content="아빠안잔다 — MediaPipe 기반 눈 감김 감지, 공부 타이머와 아두이노 경고 대시보드" />
   <title>아빠안잔다 | 스마트 공부 관리</title>
-  <link rel="stylesheet" href="styles.css?v=20261222-buzzer-cleanup" />
+  <link rel="stylesheet" href="styles.css?v=20261222-media-links" />
   <script defer src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/face_mesh.js" crossorigin="anonymous"></script>
-  <script defer src="app.js?v=20261222-buzzer-cleanup"></script>
+  <script defer src="app.js?v=20261222-media-links"></script>
 </head>
 <body data-theme="light">
  <div class="shell">
@@ -47,7 +47,7 @@
       <section class="setting-block">
         <h2>노트북 소리</h2>
         <label class="toggle-row"><span>노트북 소리 사용</span><input id="laptopEnabled" type="checkbox" /><span class="toggle-ui"></span></label>
-        <label class="setting-label" for="laptopAudioMode">소리 선택</label><select id="laptopAudioMode"><option value="tone">기본 알림음</option><option value="file">업로드한 음성</option></select>
+        <label class="setting-label" for="laptopAudioMode">소리 선택</label><select id="laptopAudioMode"><option value="tone">기본 알림음</option><option value="file">파일 또는 영상 링크</option></select>
         <div id="laptopFileGroup" hidden><label class="setting-label" for="laptopFile">MP3·WAV 업로드</label><input id="laptopFile" type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" /><small class="help" id="laptopFileInfo">파일은 서버로 전송되지 않아요.</small></div>
         <label class="setting-label" for="laptopTone">기본 음색</label><select id="laptopTone"><option value="0">기본 알림음</option><option value="1">낮은 음</option><option value="2">높은 음</option><option value="3">사이렌</option></select>
         <label class="setting-label" for="laptopPattern">반복 패턴</label><select id="laptopPattern"><option value="0">짧게 두 번</option><option value="1">일정 간격</option><option value="2">긴 경고</option><option value="3">연속 경고</option></select>
@@ -77,15 +77,22 @@
     <header class="topbar"><div><div class="eyebrow">STUDY MONITOR · WEBCAM + ARDUINO</div><h1>공부 시간, 더 똑똑하게.</h1><p>눈 상태를 살펴보고 쉬는 시간을 알려주는 공부 보조 도구</p></div><div class="top-actions"><a class="secondary top-audio-link" href="#voiceSettings">노트북 음성 바꾸기</a><span id="modelStatus" class="chip">AI 준비 중</span><button class="secondary" id="testAlarm" type="button">경고음 시험</button></div></header>
     <section class="quick-audio" id="voiceSettings" aria-labelledby="voiceHeading">
       <div class="quick-audio-head">
-        <div><div class="subhead">VOICE ALERT</div><h2 id="voiceHeading">노트북 경고 음성 바꾸기</h2><p>MP3 또는 WAV 파일을 올려 노트북 경고음을 바꿀 수 있어요.</p></div>
+        <div><div class="subhead">VOICE ALERT</div><h2 id="voiceHeading">노트북 경고 음성 바꾸기</h2><p>파일 업로드나 직접 재생되는 영상·음성 링크를 사용할 수 있어요.</p></div>
         <button type="button" class="secondary" id="previewVoice">노트북 음성 미리 듣기</button>
       </div>
       <div class="quick-audio-grid">
         <div class="quick-audio-option">
-          <strong>노트북 음성 변경</strong>
+          <strong>노트북 경고 음성 변경</strong>
           <label for="quickLaptopFile">MP3 또는 WAV 파일 선택</label>
           <input type="file" id="quickLaptopFile" accept=".mp3,.wav,audio/mpeg,audio/wav" />
-          <small id="quickLaptopInfo">파일 선택 시 노트북 음성 경고가 켜져요.</small>
+          <small id="quickLaptopInfo">파일 선택 시 노트북 경고음이 변경돼요.</small>
+          <label for="laptopMediaLink">영상·음성 링크 입력</label>
+          <div class="media-link-row">
+            <input type="url" id="laptopMediaLink" placeholder="https://example.com/video.mp4" inputmode="url" autocomplete="off" />
+            <button type="button" id="applyLaptopMediaLink" class="secondary">링크 적용</button>
+          </div>
+          <small id="laptopMediaLinkInfo" role="status">MP4·WEBM·MP3 등 직접 재생되는 파일 링크만 지원해요.</small>
+          <small>유튜브 등의 시청 페이지 링크는 직접 경고음으로 설정할 수 없어요.</small>
         </div>
       </div>
     </section>
