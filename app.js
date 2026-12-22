@@ -175,7 +175,7 @@ function playBossIntro(){
   frame.style.border='0';
   frame.allow='autoplay; encrypted-media';
   frame.referrerPolicy='strict-origin-when-cross-origin';
-  frame.src='https://www.youtube.com/embed/dN1_ZeKTvV8?autoplay=1&playsinline=1&start=13&end=14';
+  frame.src='https://www.youtube.com/embed/dN1_ZeKTvV8?autoplay=1&playsinline=1&start=13&end=23';
   panel.append(close,frame);
   $('runnerOverlay').append(panel);
   setTimeout(()=>panel.remove(),15000);
