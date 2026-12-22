@@ -62,6 +62,9 @@
         <label class="setting-label" for="arduinoVolume">아두이노 음량 <output id="arduinoVolumeOut"></output></label><input id="arduinoVolume" type="range" min="0" max="100" step="5" value="70" />
         <div id="arduinoFileGroup" hidden><label class="setting-label" for="arduinoFile">음성 MP3 준비</label><input id="arduinoFile" type="file" accept=".mp3,audio/mpeg" /><button class="secondary small" id="saveArduinoFile" type="button" disabled>0001.mp3 저장</button><small class="help">microSD의 /mp3/0001.mp3에 복사하세요.</small></div>
         <button type="button" id="connectSerial" class="secondary wide">USB 아두이노 연결</button>
+        <button type="button" id="testArduinoBuzzer" class="secondary wide" disabled>부저 단독 시험 (4초)</button>
+        <small class="help">소리가 안 나면 아래 부저 코드를 보드에 업로드하세요.</small>
+        <a class="help" href="arduino_buzzer/arduino_buzzer.ino" download>부저용 아두이노 코드 내려받기</a>
         <div class="connection"><span id="serialLight" class="dot"></span><span id="serialStatus">연결 안 됨</span></div>
         <small class="help">크롬·엣지의 HTTPS 주소에서 연결돼요.</small>
       </section>
