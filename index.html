@@ -56,11 +56,9 @@
       <section class="setting-block">
         <h2>아두이노 소리</h2>
         <label class="toggle-row"><span>아두이노 소리 사용</span><input id="arduinoEnabled" type="checkbox" checked /><span class="toggle-ui"></span></label>
-        <label class="setting-label" for="arduinoMode">출력 장치</label><select id="arduinoMode"><option value="buzzer">기존 부저</option><option value="dfplayer">DFPlayer 음성 모듈</option></select>
-        <div id="arduinoToneGroup"><label class="setting-label" for="arduinoTone">부저 음색</label><select id="arduinoTone"><option value="0">기본 알림음</option><option value="1">낮은 음</option><option value="2">높은 음</option><option value="3">사이렌</option></select></div>
+        <label class="setting-label" for="arduinoTone">부저 음색</label><select id="arduinoTone"><option value="0">기본 알림음</option><option value="1">낮은 음</option><option value="2">높은 음</option><option value="3">사이렌</option></select>
         <label class="setting-label" for="arduinoPattern">경고 패턴</label><select id="arduinoPattern"><option value="0">짧게 두 번</option><option value="1">일정 간격</option><option value="2">긴 경고</option><option value="3">연속 경고</option></select>
         <label class="setting-label" for="arduinoVolume">아두이노 음량 <output id="arduinoVolumeOut"></output></label><input id="arduinoVolume" type="range" min="0" max="100" step="5" value="70" />
-        <div id="arduinoFileGroup" hidden><label class="setting-label" for="arduinoFile">음성 MP3 준비</label><input id="arduinoFile" type="file" accept=".mp3,audio/mpeg" /><button class="secondary small" id="saveArduinoFile" type="button" disabled>0001.mp3 저장</button><small class="help">microSD의 /mp3/0001.mp3에 복사하세요.</small></div>
         <button type="button" id="connectSerial" class="secondary wide">USB 아두이노 연결</button>
         <button type="button" id="testArduinoBuzzer" class="secondary wide" disabled>부저 단독 시험 (4초)</button>
         <small class="help">소리가 안 나면 아래 부저 코드를 보드에 업로드하세요.</small>
@@ -80,7 +78,7 @@
     <header class="topbar"><div><div class="eyebrow">STUDY MONITOR · WEBCAM + ARDUINO</div><h1>공부 시간, 더 똑똑하게.</h1><p>눈 상태를 살펴보고 쉬는 시간을 알려주는 공부 보조 도구</p></div><div class="top-actions"><a class="secondary top-audio-link" href="#voiceSettings">음성 바꾸기</a><span id="modelStatus" class="chip">AI 준비 중</span><button class="secondary" id="testAlarm" type="button">경고음 시험</button></div></header>
     <section class="quick-audio" id="voiceSettings" aria-labelledby="voiceHeading">
       <div class="quick-audio-head">
-        <div><div class="subhead">VOICE ALERT</div><h2 id="voiceHeading">경고 음성 바꾸기</h2><p>노트북은 파일을 올리면 바로 바뀌어요. 아두이노 부저는 MP3를 재생할 수 없어요.</p></div>
+        <div><div class="subhead">VOICE ALERT</div><h2 id="voiceHeading">노트북 경고 음성 바꾸기</h2><p>MP3 또는 WAV 파일을 올려 노트북 경고음을 바꿀 수 있어요.</p></div>
         <button type="button" class="secondary" id="previewVoice">노트북 음성 미리 듣기</button>
       </div>
       <div class="quick-audio-grid">
@@ -89,13 +87,6 @@
           <label for="quickLaptopFile">MP3 또는 WAV 파일 선택</label>
           <input type="file" id="quickLaptopFile" accept=".mp3,.wav,audio/mpeg,audio/wav" />
           <small id="quickLaptopInfo">파일 선택 시 노트북 음성 경고가 켜져요.</small>
-        </div>
-        <div class="quick-audio-option">
-          <strong>아두이노 음성 변경</strong>
-          <label for="quickArduinoFile">DFPlayer용 MP3 파일 선택</label>
-          <input type="file" id="quickArduinoFile" accept=".mp3,audio/mpeg" />
-          <button type="button" class="secondary small" id="quickArduinoSave" disabled>0001.mp3 준비하기</button>
-          <small>DFPlayer Mini와 microSD가 있어야 재생돼요.</small>
         </div>
       </div>
     </section>
