@@ -203,3 +203,8 @@ body.runner-playing{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
  .runner-star-item,.runner-boss.boss-damaged{animation:none}
 }
+
+/* Keep ranking reset unobtrusive at the very bottom of the page. */
+.ranking-reset-bottom{display:flex;justify-content:flex-end;margin-top:-14px;margin-bottom:8px}
+.ranking-reset-small{background:transparent;color:var(--muted);border:0;border-radius:5px;padding:4px 6px;font-size:10px;font-weight:400;text-decoration:underline;text-underline-offset:2px;opacity:.7}
+.ranking-reset-small:hover,.ranking-reset-small:focus-visible{opacity:1;color:var(--text)}
