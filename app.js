@@ -11,8 +11,16 @@ const game={
   playing:false,nickname:'게스트',points:0,dodges:0,hits:0,
   clock:0,spawnAt:1.7,obstacles:[],y:0,vy:0,
   lastFrameAt:0,lastHudAt:0,lastJumpAt:0,frame:0,
-  closedLast:false,readyForBlink:false,flashUntil:0
+  closedLast:false,readyForBlink:false,flashUntil:0,
+  skin:'rudolph',bossActive:false,bossHp:10000,bossMaxHp:10000,
+  bossNextAt:25,itemSpawnAt:0,bossItems:[],bossStars:0,bossClears:0,
+  bossMessageUntil:0
 };
+const runnerSkinNames={santa:'산타',rudolph:'루돌프',olaf:'올라프'};
+function pickRunnerSkin(){
+  const roll=Math.random();
+  return roll<0.15?'santa':roll<0.575?'rudolph':'olaf';
+}
 function readGameRanking(){
   try{const a=JSON.parse(localStorage.getItem(GAME_RANK_KEY)||'[]');return Array.isArray(a)?a.filter(x=>typeof x.name==='string'&&Number.isFinite(x.score)).slice(0,10):[];}
   catch(e){return [];}
@@ -55,7 +63,7 @@ function jumpGame(){
   if(!game.playing||!st.running||!st.found||performance.now()-st.frameAt>1300)return;
   if(game.y>1||game.vy>0)return;
   if(performance.now()-game.lastJumpAt<250)return;
-  game.vy=630;
+  game.vy=760;
   game.lastJumpAt=performance.now();
   $('runnerPlayer').classList.add('jumping');
 }
@@ -95,6 +103,70 @@ function gameImpact(){
   impact.hidden=false;
   $('runnerStage').classList.add('runner-hit');
 }
+
+function updateBossHp(){
+  $('runnerBossHpText').textContent='보스 HP '+game.bossHp.toLocaleString()+' / 10,000';
+  $('runnerBossHpFill').style.width=Math.max(0,100*game.bossHp/game.bossMaxHp)+'%';
+  $('runnerBossStars').textContent='별 '+game.bossStars+' / 4';
+}
+function bossMessage(text,now){
+  const el=$('runnerBossMessage');
+  el.textContent=text;
+  el.hidden=false;
+  game.bossMessageUntil=now+1300;
+}
+function clearBossItems(){
+  for(const item of game.bossItems)item.el.remove();
+  game.bossItems=[];
+}
+function startBossBattle(now){
+  game.bossActive=true;
+  game.bossHp=game.bossMaxHp;
+  game.bossStars=0;
+  game.itemSpawnAt=game.clock+0.75;
+  game.bossNextAt=Infinity;
+  for(const obstacle of game.obstacles)obstacle.el.remove();
+  game.obstacles=[];
+  $('runnerBoss').hidden=false;
+  $('runnerBossHpWrap').hidden=false;
+  $('runnerStage').classList.add('boss-active');
+  updateBossHp();
+  bossMessage('산타 보스 등장! 황금별 4개를 모아라!',now);
+}
+function endBossBattle(now){
+  game.bossActive=false;
+  game.bossClears++;
+  game.bossNextAt=game.clock+48;
+  game.spawnAt=game.clock+2.0;
+  game.points+=1500;
+  $('runnerBoss').hidden=true;
+  $('runnerBossHpWrap').hidden=true;
+  $('runnerStage').classList.remove('boss-active');
+  clearBossItems();
+  bossMessage('보스 처치! +1,500점',now);
+  saveGameRanking();
+}
+function collectBossStar(now){
+  if(!game.bossActive)return;
+  game.bossStars++;
+  game.bossHp=Math.max(0,game.bossHp-2500);
+  updateBossHp();
+  if(game.bossHp<=0){endBossBattle(now);return;}
+  bossMessage('황금별 획득! 보스 -2,500 HP',now);
+  $('runnerBoss').classList.remove('boss-damaged');
+  void $('runnerBoss').offsetWidth;
+  $('runnerBoss').classList.add('boss-damaged');
+}
+function spawnBossItem(stage){
+  const el=document.createElement('div');
+  el.className='runner-star-item';
+  const size=48;
+  const lift=Math.min(145,Math.max(100,stage.clientHeight-110))-Math.random()*18;
+  el.style.bottom='calc(var(--runner-ground) + '+Math.round(lift)+'px)';
+  $('runnerItems').appendChild(el);
+  game.bossItems.push({x:stage.clientWidth+24,size,lift,el});
+}
+
 function gameFrame(now){
   if(!game.playing)return;
   const dt=Math.min(.05,Math.max(0,(now-game.lastFrameAt)/1000));
@@ -104,21 +176,28 @@ function gameFrame(now){
   $('runnerPause').hidden=face;
   if(!face){
     $('runnerEyeStatus').textContent='얼굴을 카메라에 보여줘';
-    return; // Face lost: pause both movement and scoring.
+    return;
   }
+  const stage=$('runnerStage'),player=$('runnerPlayer');
   game.clock+=dt;
-  game.points+=15*dt; // Constant point gain; no eye-closure penalty.
-  game.vy-=1800*dt;
-  game.y=Math.max(0,game.y+game.vy*dt);
+  game.points+=15*dt;
+  // Longer flight (about 1.05 seconds) with a ceiling on small screens.
+  game.vy-=1450*dt;
+  game.y=Math.max(0,Math.min(Math.max(70,stage.clientHeight-210),game.y+game.vy*dt));
   if(game.y===0){
     game.vy=0;
-    $('runnerPlayer').classList.remove('jumping');
+    player.classList.remove('jumping');
   }
-  $('runnerPlayer').style.bottom='calc(var(--runner-ground) + '+Math.round(game.y)+'px)';
-  const stage=$('runnerStage'),player=$('runnerPlayer');
+  player.style.bottom='calc(var(--runner-ground) + '+Math.round(game.y)+'px)';
   const left=player.offsetLeft+13,right=player.offsetLeft+player.offsetWidth-13;
   const speed=Math.min(380,240+game.clock*.65);
-  if(game.clock>=game.spawnAt){
+  if(!game.bossActive&&game.clock>=game.bossNextAt)startBossBattle(now);
+  if(game.bossActive){
+    if(game.clock>=game.itemSpawnAt){
+      spawnBossItem(stage);
+      game.itemSpawnAt=game.clock+1.85+Math.random()*.65;
+    }
+  }else if(game.clock>=game.spawnAt){
     spawnObstacle(stage.clientWidth);
     game.spawnAt=game.clock+Math.max(1.52,2.15-game.clock*.003)+Math.random()*.65;
   }
@@ -139,9 +218,32 @@ function gameFrame(now){
       game.obstacles.splice(i,1);
     }
   }
+  if(game.bossActive){
+    for(let i=game.bossItems.length-1;i>=0;i--){
+      const item=game.bossItems[i];
+      item.x-=speed*dt;
+      item.el.style.transform='translate3d('+Math.round(item.x)+'px,0,0)';
+      const xOverlap=item.x+item.size>left&&item.x<right;
+      const yOverlap=item.lift<game.y+player.offsetHeight&&item.lift+item.size>game.y;
+      if(xOverlap&&yOverlap){
+        item.el.remove();
+        game.bossItems.splice(i,1);
+        collectBossStar(now);
+        if(!game.bossActive)break;
+        continue;
+      }
+      if(item.x+item.size< -10){
+        item.el.remove();
+        game.bossItems.splice(i,1);
+      }
+    }
+  }
   if(!$('runnerImpact').hidden&&now>game.flashUntil){
     $('runnerImpact').hidden=true;
     stage.classList.remove('runner-hit');
+  }
+  if(!$('runnerBossMessage').hidden&&now>game.bossMessageUntil){
+    $('runnerBossMessage').hidden=true;
   }
   if(now-game.lastHudAt>75){
     renderGameNumbers();
@@ -158,6 +260,11 @@ function finishGame(message='게임 종료'){
   preview.pause();
   preview.srcObject=null;
   $('runnerObstacles').replaceChildren();
+  clearBossItems();
+  $('runnerBoss').hidden=true;
+  $('runnerBossHpWrap').hidden=true;
+  $('runnerBossMessage').hidden=true;
+  $('runnerStage').classList.remove('boss-active');
   $('runnerImpact').hidden=true;
   $('runnerStage').classList.remove('runner-hit');
   $('gameToggle').textContent='전체 화면으로 게임 시작';
@@ -172,12 +279,24 @@ function toggleGame(){
   game.nickname=$('gameNickname').value.trim().slice(0,12)||'게스트';
   game.points=0;game.dodges=0;game.hits=0;
   game.clock=0;game.spawnAt=1.7;game.obstacles=[];
+  game.skin=pickRunnerSkin();
+  game.bossActive=false;game.bossHp=10000;game.bossMaxHp=10000;
+  game.bossNextAt=25;game.itemSpawnAt=0;game.bossStars=0;game.bossClears=0;
+  game.bossMessageUntil=0;clearBossItems();
   game.y=0;game.vy=0;game.lastJumpAt=0;game.lastHudAt=0;
   game.flashUntil=0;game.closedLast=!!st.closed;
   game.readyForBlink=!!st.found&&!st.closed;
   $('runnerObstacles').replaceChildren();
-  $('runnerPlayer').style.bottom='var(--runner-ground)';
-  $('runnerPlayer').classList.remove('jumping');
+  const player=$('runnerPlayer');
+  player.className='runner-player skin-'+game.skin;
+  player.setAttribute('aria-label','달리는 '+runnerSkinNames[game.skin]+' 캐릭터');
+  player.style.bottom='var(--runner-ground)';
+  $('runnerHeroName').textContent=runnerSkinNames[game.skin];
+  $('runnerBoss').hidden=true;
+  $('runnerBossHpWrap').hidden=true;
+  $('runnerBossMessage').hidden=true;
+  $('runnerStage').classList.remove('boss-active');
+  updateBossHp();
   $('runnerImpact').hidden=true;
   $('runnerPause').hidden=true;
   $('runnerEyeStatus').textContent=st.found?'눈 뜸 · 점프 준비':'얼굴 인식 대기';
