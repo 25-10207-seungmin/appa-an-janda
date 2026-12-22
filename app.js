@@ -39,6 +39,16 @@ function renderGameRanking(){
     list.append(li);
   });
 }
+function resetGameRanking(){
+  if(game.playing)return;
+  if(!window.confirm('이 브라우저의 랭킹을 모두 지울까요?'))return;
+  try{localStorage.removeItem(GAME_RANK_KEY);}
+  catch(e){notice('랭킹을 지우지 못했어.');return;}
+  game.points=game.dodges=game.hits=0;
+  renderGameRanking();
+  renderGameNumbers();
+  notice('랭킹을 초기화했어.');
+}
 function saveGameRanking(){
   const score=Math.floor(game.points);
   if(score<=0)return;
@@ -526,5 +536,14 @@ $('previewVoice').addEventListener('click',async()=>{
   }catch(e){notice('미리 듣기 실패: 브라우저 소리 권한을 확인해.');}
 });
 $('testAlarm').addEventListener('click',async()=>{await activateSound();st.testUntil=performance.now()+3000;st.toneStart=performance.now();st.lastFile=-1;notice('3초간 경고를 시험해.');});
-window.addEventListener('beforeunload',()=>{saveGameRanking();stopSound();send('0\n',true);if(ghostPhotoUrl)URL.revokeObjectURL(ghostPhotoUrl);});
+$('resetRanking').addEventListener('click',resetGameRanking);
+window.addEventListener('storage',e=>{
+  if(e.key===GAME_RANK_KEY)renderGameRanking();
+});
+if(location.hash==='#resetRanking'){
+  history.replaceState(null,'',location.pathname+location.search+'#gamePanel');
+  $('gamePanel').scrollIntoView({block:'center'});
+  resetGameRanking();
+}
+window.addEventListener('beforeunload',()=>{if(game.playing)saveGameRanking();stopSound();send('0\n',true);if(ghostPhotoUrl)URL.revokeObjectURL(ghostPhotoUrl);});
 setInterval(tick,100);status('AI 준비 완료');
