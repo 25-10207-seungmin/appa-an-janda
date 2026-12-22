@@ -82,3 +82,9 @@
 @media(max-width:640px){
   .video-frame .game-event-image{right:8px;bottom:8px;width:92px;height:110px}
 }
+
+/* Direct video/audio link for laptop voice alerts */
+.media-link-row{display:flex;gap:8px;align-items:center;width:100%;flex-wrap:wrap}
+.media-link-row input[type=url]{min-width:170px;flex:1;border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:var(--panel);color:var(--text);font-size:12px}
+.media-link-row button{flex:none;margin:0;white-space:nowrap}
+#laptopMediaLinkInfo{overflow-wrap:anywhere}
