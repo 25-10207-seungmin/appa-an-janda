@@ -1,7 +1,7 @@
 
 'use strict';
 const $=id=>document.getElementById(id);
-const keys=['restInterval','restTarget','absenceAfter','alarmEnabled','alarmAfter','laptopEnabled','laptopAudioMode','laptopTone','laptopPattern','laptopVolume','arduinoEnabled','arduinoTone','arduinoPattern','arduinoVolume','earThreshold','showLandmarks','ghostMode'];
+const keys=['restInterval','restTarget','absenceAfter','alarmEnabled','alarmAfter','laptopEnabled','laptopAudioMode','laptopTone','laptopPattern','laptopVolume','arduinoEnabled','arduinoPattern','arduinoVolume','earThreshold','showLandmarks','ghostMode'];
 const LE=[33,160,158,133,153,144],RE=[362,385,387,263,373,380];
 const st={running:false,found:false,closed:false,ear:0,frameAt:0,absentStart:0,closedStart:0,focus:0,session:0,prev:0,alarms:[],samples:[],lastSample:0,alarm:false,priorAlarm:false,testUntil:0,rest:false,restText:'',toneStart:0,lastFile:-1};
 
@@ -128,7 +128,7 @@ document.querySelectorAll('.theme-btn').forEach(x=>x.classList.toggle('active',x
 $('laptopFileGroup').hidden=$('laptopAudioMode').value!=='file';
 $('laptopTone').disabled=!on('laptopEnabled')||$('laptopAudioMode').value==='file';
 for(const k of ['laptopAudioMode','laptopPattern','laptopVolume','laptopFile'])$(k).disabled=!on('laptopEnabled');
-for(const k of ['arduinoTone','arduinoPattern','arduinoVolume'])$(k).disabled=!on('arduinoEnabled');
+for(const k of ['arduinoPattern','arduinoVolume'])$(k).disabled=!on('arduinoEnabled');
 updateGhost(st.alarm);
 }
 let ghostPhotoUrl=null;
@@ -176,7 +176,7 @@ function stopTone(){if(!osc)return;try{osc.stop();osc.disconnect();gain.disconne
 function stopSound(){stopTone();if(audioFile){audioFile.pause();audioFile.currentTime=0;}}
 function pulse(p,ms){if(p===0)return ms%1100<170||(ms%1100>=340&&ms%1100<510);if(p===1)return ms%700<360;if(p===2)return ms%1400<960;return true;}
 function sound(active,now){if(!active||!on('laptopEnabled')||n('laptopVolume')===0){stopSound();return;}const phase=now-st.toneStart,p=n('laptopPattern');if($('laptopAudioMode').value==='file'&&audioFile){stopTone();audioFile.volume=n('laptopVolume')/100;const delay=[550,750,1800,1050][p];if(phase-st.lastFile>delay&&(audioFile.paused||audioFile.ended)){st.lastFile=phase;audioFile.currentTime=0;audioFile.play().catch(()=>{});}return;}if(audioFile)audioFile.pause();if(!pulse(p,phase)||!ac||ac.state!=='running'){stopTone();return;}if(!osc){osc=ac.createOscillator();gain=ac.createGain();osc.connect(gain);gain.connect(ac.destination);osc.start();}const hz=[1050,600,1650,(Math.floor(phase/250)%2?1500:840)][n('laptopTone')];osc.frequency.setTargetAtTime(hz,ac.currentTime,.02);gain.gain.setTargetAtTime(Math.min(.12,.11*n('laptopVolume')/100),ac.currentTime,.02);}
-function packet(active){if(!active||!on('arduinoEnabled'))return '0\n';return 'S,'+n('arduinoTone')+','+n('arduinoPattern')+','+n('arduinoVolume')+'\n';}
+function packet(active){if(!active||!on('arduinoEnabled'))return '0\n';return 'S,0,'+n('arduinoPattern')+','+n('arduinoVolume')+'\n';}
 function send(msg,force=false){if(!connected||!port?.writable)return;const now=performance.now();if(!force&&msg===lastPacket&&now-lastPacketAt<400)return;lastPacket=msg;lastPacketAt=now;serialQueue=serialQueue.catch(()=>{}).then(async()=>{if(!connected||!port?.writable)return;const writer=port.writable.getWriter();try{await writer.write(new TextEncoder().encode(msg));}finally{writer.releaseLock();}}).catch(()=>{notice('아두이노 통신이 끊겼어. USB를 확인해.');setConnected(false);});}
 function setConnected(v){connected=v;$('serialLight').classList.toggle('active',v);$('serialStatus').textContent=v?'아두이노 연결됨':'연결 안 됨';$('connectSerial').textContent=v?'USB 아두이노 연결 해제':'USB 아두이노 연결';$('testArduinoBuzzer').disabled=!v;if(!v)buzzerTestUntil=0;}
 async function connectSerial(){if(connected){send('0\n',true);await serialQueue.catch(()=>{});setConnected(false);try{await port.close();}catch(e){}port=null;return;}if(!navigator.serial||!isSecureContext){notice('Chrome·Edge HTTPS에서 USB 연결이 가능해.');return;}try{port=await navigator.serial.requestPort();await port.open({baudRate:9600});setConnected(true);notice('아두이노 연결됨');setTimeout(()=>send('0\n',true),1800);}catch(e){if(e.name!=='NotFoundError')notice('USB 연결 실패: '+e.message);setConnected(false);}}
