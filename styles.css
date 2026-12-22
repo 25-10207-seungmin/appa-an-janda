@@ -241,3 +241,73 @@ body.runner-playing{overflow:hidden}
   .boss-warning-countdown{font-size:32px}
 }
 @media(prefers-reduced-motion:reduce){.runner-boss-warning{animation:none}}
+
+
+/* A dimensional portal opens behind the boss, then the boss emerges. */
+.runner-boss-portal{
+  position:absolute;z-index:10;
+  right:clamp(2px,3%,44px);
+  bottom:calc(var(--runner-ground) + 5px);
+  width:clamp(128px,19vw,240px);
+  height:min(288px,calc(100% - var(--runner-ground) - 17px));
+  min-height:100px;
+  isolation:isolate;pointer-events:none;
+  transform-origin:50% 75%;
+}
+.runner-boss-portal[hidden]{display:none!important}
+.runner-portal-backdrop,.runner-portal-ring,.runner-portal-core,.runner-portal-spark{position:absolute;pointer-events:none}
+.runner-portal-backdrop{
+  inset:6% 10%;border-radius:50%;
+  background:radial-gradient(ellipse,#e7aaff 1%,#833aff 15%,#2d0e7a 45%,#080827 72%,transparent 76%);
+  box-shadow:0 0 42px 21px #6e3fe780,0 0 90px 24px #883af04d;
+}
+.runner-portal-ring{
+  inset:2% 6%;border-radius:50%;
+  border:clamp(8px,1.5vw,16px) solid #8fe3ff;
+  box-shadow:0 0 0 4px #6431c9,0 0 25px 12px #8665eacc,inset 0 0 24px 6px #ddacffb0;
+  background:conic-gradient(from 10deg,transparent,#b083ff6b,transparent,#87dbff68,transparent);
+}
+.runner-portal-core{
+  inset:12% 16%;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,#e1aeff55 0deg 16deg,#25207480 16deg 34deg);
+  box-shadow:inset 0 0 32px 13px #27065d;
+  opacity:.65;
+}
+.runner-portal-spark{
+  width:12px;height:12px;border-radius:50%;background:#fff6d8;
+  box-shadow:0 0 15px 8px #b17bff;
+}
+.spark-one{top:6%;left:29%}.spark-two{top:36%;right:1%}.spark-three{bottom:10%;left:9%}
+.runner-boss-portal.portal-opening{animation:runnerPortalAppear 2.2s ease-in-out both}
+.portal-opening .runner-portal-core{animation:runnerPortalSwirl .9s linear infinite}
+.portal-opening .runner-portal-ring{animation:runnerPortalRing 1s ease-in-out infinite alternate}
+.portal-opening .runner-portal-spark{animation:runnerPortalSpark .85s ease-in-out infinite alternate}
+.portal-opening .spark-two{animation-delay:.18s}.portal-opening .spark-three{animation-delay:.42s}
+.runner-boss.boss-emerging{
+  z-index:12;
+  animation:runnerBossEmerge 2.2s cubic-bezier(.12,.65,.35,1) both;
+  transform-origin:center 78%;
+}
+@keyframes runnerPortalAppear{
+  0%{opacity:0;transform:scale(.08) rotate(-14deg)}
+  22%{opacity:1;transform:scale(1.08) rotate(0deg)}
+  65%{opacity:1;transform:scale(1)}
+  90%{opacity:.8;transform:scale(.9)}
+  100%{opacity:0;transform:scale(.15)}
+}
+@keyframes runnerPortalSwirl{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes runnerPortalRing{from{filter:brightness(.85)}to{filter:brightness(1.5)}}
+@keyframes runnerPortalSpark{from{transform:translateY(0) scale(.65);opacity:.45}to{transform:translateY(-12px) scale(1.2);opacity:1}}
+@keyframes runnerBossEmerge{
+  0%,12%{opacity:0;transform:translateY(72px) scale(.10)}
+  37%{opacity:.65;transform:translateY(55px) scale(.46)}
+  71%{opacity:1;transform:translateY(0) scale(1.08)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@media(max-width:720px){.runner-boss-portal{right:0;width:138px;height:min(194px,calc(100% - var(--runner-ground) - 8px))}}
+@media(max-height:390px){.runner-boss-portal{height:calc(100% - var(--runner-ground) - 8px);min-height:64px}}
+@media(prefers-reduced-motion:reduce){
+  .runner-boss-portal.portal-opening{animation:none;opacity:1}
+  .portal-opening .runner-portal-core,.portal-opening .runner-portal-ring,.portal-opening .runner-portal-spark{animation:none}
+  .runner-boss.boss-emerging{animation:none;opacity:1}
+}
