@@ -142,7 +142,6 @@ function startBossWarning(){
   $('runnerPlayer').classList.remove('jumping');
   $('runnerBossWarning').hidden=false;
   $('runnerBossCountdown').textContent='3';
-  playBossCue(); // The full 6-second clip continues through the portal entrance.
 }
 function updateBossWarning(now){
   if(!game.bossWarningActive)return false;
@@ -325,7 +324,6 @@ function finishGame(message='게임 종료'){
   if(!game.playing)return;
   game.playing=false;
   cancelAnimationFrame(game.frame);
-  stopBossCue();
   $('runnerOverlay').hidden=true;
   document.body.classList.remove('runner-playing');
   const preview=$('runnerCameraPreview');
@@ -354,7 +352,6 @@ function toggleGame(){
   if(game.playing){finishGame();return;}
   if(!st.running){notice('먼저 카메라를 켜줘.');return;}
   activateSound().catch(()=>{});
-  loadBossCue();
   game.playing=true;
   game.nickname=$('gameNickname').value.trim().slice(0,12)||'게스트';
   game.points=0;game.dodges=0;game.hits=0;
@@ -404,45 +401,6 @@ let camera=null,mesh=null,busy=false,port=null,connected=false,serialQueue=Promi
 let ac=null,osc=null,gain=null,audioFile=null,audioUrl=null,noticeTimer=null;
 let audioStartPending=false;
 const BOSS_CUE_URL='boss-warning.webm';
-let bossCueBuffer=null,bossCueLoading=null,bossCueSource=null,bossCueFallback=null;
-function loadBossCue(){
-  if(bossCueLoading)return bossCueLoading;
-  bossCueLoading=(async()=>{
-    try{
-      const response=await fetch(BOSS_CUE_URL);
-      if(!response.ok)throw Error('audio unavailable');
-      const bytes=await response.arrayBuffer();
-      if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;ac=new C();}
-      bossCueBuffer=await ac.decodeAudioData(bytes);
-      return true;
-    }catch(e){return false;}
-  })();
-  return bossCueLoading;
-}
-function playBossCue(){
-  const volume=Math.min(.8,Math.max(0,n('laptopVolume')/100));
-  if(bossCueBuffer&&ac&&ac.state==='running'){
-    try{
-      if(bossCueSource){try{bossCueSource.stop()}catch(e){}}
-      const src=ac.createBufferSource(),level=ac.createGain();
-      src.buffer=bossCueBuffer;
-      level.gain.value=volume;
-      src.connect(level);level.connect(ac.destination);
-      src.onended=()=>{if(bossCueSource===src)bossCueSource=null;};
-      src.start();
-      bossCueSource=src;
-      return;
-    }catch(e){}
-  }
-  if(!bossCueFallback){bossCueFallback=new Audio(BOSS_CUE_URL);bossCueFallback.preload='auto';}
-  bossCueFallback.currentTime=0;
-  bossCueFallback.volume=volume;
-  bossCueFallback.play().catch(()=>{notice('보스 경고음이 차단됐어. 소리 권한을 확인해.');});
-}
-function stopBossCue(){
-  if(bossCueSource){try{bossCueSource.stop()}catch(e){}bossCueSource=null;}
-  if(bossCueFallback){bossCueFallback.pause();bossCueFallback.currentTime=0;}
-}
 let buzzerTestUntil=0;
 const n=id=>Number($(id).value),on=id=>$(id).checked;
 const stamp=s=>[Math.floor(s/3600),Math.floor(s/60)%60,Math.floor(s)%60].map(v=>String(v).padStart(2,'0')).join(':');
@@ -678,7 +636,6 @@ if(!audioUrl){
   $('laptopFileInfo').textContent='기본 경고음: 공습경보 (약 6초)';
   $('quickLaptopInfo').textContent='공습경보 6초 전체 음성이 준비됐어. 적용 버튼으로 켜줘.';
 }
-loadBossCue();
 function setLaptopVoice(f){
   if(!f)return;
   if(f.size>10*1024*1024||!/\.(mp3|wav|mp4|webm)$/i.test(f.name)){notice('10MB 이하 MP3·WAV·MP4·WEBM만 가능해.');return;}
