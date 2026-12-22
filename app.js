@@ -14,7 +14,7 @@ const game={
   closedLast:false,readyForBlink:false,flashUntil:0,
   skin:'rudolph',bossActive:false,bossHp:10000,bossMaxHp:10000,
   bossNextAt:25,itemSpawnAt:0,bossItems:[],bossStars:0,bossClears:0,
-  bossMessageUntil:0
+  bossMessageUntil:0,bossWarningActive:false,bossWarningUntil:0
 };
 const BOSS_REQUIRED_STARS=10;
 const BOSS_STAR_DAMAGE=1000;
@@ -72,7 +72,7 @@ function renderGameNumbers(){
   $('runnerHits').textContent=String(game.hits);
 }
 function jumpGame(){
-  if(!game.playing||!st.running||!st.found||performance.now()-st.frameAt>1300)return;
+  if(!game.playing||game.bossWarningActive||!st.running||!st.found||performance.now()-st.frameAt>1300)return;
   if(game.y>1||game.vy>0)return;
   if(performance.now()-game.lastJumpAt<250)return;
   game.vy=760;
@@ -130,6 +130,30 @@ function bossMessage(text,now){
 function clearBossItems(){
   for(const item of game.bossItems)item.el.remove();
   game.bossItems=[];
+}
+function startBossWarning(){
+  game.bossWarningActive=true;
+  game.bossWarningUntil=game.clock+2.7;
+  game.bossNextAt=Infinity;
+  // Freeze the stage during the boss entrance, then begin a fresh round.
+  game.y=0;game.vy=0;
+  $('runnerPlayer').style.bottom='var(--runner-ground)';
+  $('runnerPlayer').classList.remove('jumping');
+  $('runnerBossWarning').hidden=false;
+  $('runnerBossCountdown').textContent='3';
+}
+function updateBossWarning(now){
+  if(!game.bossWarningActive)return false;
+  const remaining=game.bossWarningUntil-game.clock;
+  if(remaining>0){
+    const next=String(Math.ceil(remaining));
+    if($('runnerBossCountdown').textContent!==next)$('runnerBossCountdown').textContent=next;
+    return true;
+  }
+  game.bossWarningActive=false;
+  $('runnerBossWarning').hidden=true;
+  startBossBattle(now);
+  return true;
 }
 function startBossBattle(now){
   game.bossActive=true;
@@ -193,6 +217,8 @@ function gameFrame(now){
   }
   const stage=$('runnerStage'),player=$('runnerPlayer');
   game.clock+=dt;
+  if(!game.bossActive&&!game.bossWarningActive&&game.clock>=game.bossNextAt)startBossWarning();
+  if(updateBossWarning(now))return;
   game.points+=15*dt;
   // Longer flight (about 1.05 seconds) with a ceiling on small screens.
   game.vy-=1450*dt;
@@ -204,7 +230,6 @@ function gameFrame(now){
   player.style.bottom='calc(var(--runner-ground) + '+Math.round(game.y)+'px)';
   const left=player.offsetLeft+13,right=player.offsetLeft+player.offsetWidth-13;
   const speed=Math.min(380,240+game.clock*.65);
-  if(!game.bossActive&&game.clock>=game.bossNextAt)startBossBattle(now);
   if(game.bossActive&&game.clock>=game.itemSpawnAt){
     spawnBossItem(stage);
     // Fewer collectible stars: approximately one every 3.3 to 4.4 seconds.
@@ -276,6 +301,8 @@ function finishGame(message='게임 종료'){
   preview.pause();
   preview.srcObject=null;
   $('runnerObstacles').replaceChildren();
+  game.bossWarningActive=false;
+  $('runnerBossWarning').hidden=true;
   clearBossItems();
   $('runnerBoss').hidden=true;
   $('runnerBossHpWrap').hidden=true;
@@ -298,7 +325,9 @@ function toggleGame(){
   game.skin=pickRunnerSkin();
   game.bossActive=false;game.bossHp=10000;game.bossMaxHp=10000;
   game.bossNextAt=25;game.itemSpawnAt=0;game.bossStars=0;game.bossClears=0;
-  game.bossMessageUntil=0;clearBossItems();
+  game.bossMessageUntil=0;game.bossWarningActive=false;game.bossWarningUntil=0;
+  $('runnerBossWarning').hidden=true;
+  clearBossItems();
   game.y=0;game.vy=0;game.lastJumpAt=0;game.lastHudAt=0;
   game.flashUntil=0;game.closedLast=!!st.closed;
   game.readyForBlink=!!st.found&&!st.closed;
