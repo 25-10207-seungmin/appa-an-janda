@@ -14,7 +14,8 @@ const game={
   closedLast:false,readyForBlink:false,flashUntil:0,
   skin:'rudolph',bossActive:false,bossHp:10000,bossMaxHp:10000,
   bossNextAt:25,itemSpawnAt:0,bossItems:[],bossStars:0,bossClears:0,
-  bossMessageUntil:0,bossWarningActive:false,bossWarningUntil:0
+  bossMessageUntil:0,bossWarningActive:false,bossWarningUntil:0,
+  bossEntering:false,bossEntranceUntil:0
 };
 const BOSS_REQUIRED_STARS=10;
 const BOSS_STAR_DAMAGE=1000;
@@ -72,7 +73,7 @@ function renderGameNumbers(){
   $('runnerHits').textContent=String(game.hits);
 }
 function jumpGame(){
-  if(!game.playing||game.bossWarningActive||!st.running||!st.found||performance.now()-st.frameAt>1300)return;
+  if(!game.playing||game.bossWarningActive||game.bossEntering||!st.running||!st.found||performance.now()-st.frameAt>1300)return;
   if(game.y>1||game.vy>0)return;
   if(performance.now()-game.lastJumpAt<250)return;
   game.vy=760;
@@ -157,21 +158,48 @@ function updateBossWarning(now){
 }
 function startBossBattle(now){
   game.bossActive=true;
+  game.bossEntering=true;
+  game.bossEntranceUntil=game.clock+2.2;
   game.bossHp=game.bossMaxHp;
   game.bossStars=0;
-  game.itemSpawnAt=game.clock+1.6;
-  game.spawnAt=game.clock+1.1;
+  game.itemSpawnAt=Infinity;
+  game.spawnAt=Infinity;
   game.bossNextAt=Infinity;
   for(const obstacle of game.obstacles)obstacle.el.remove();
   game.obstacles=[];
-  $('runnerBoss').hidden=false;
-  $('runnerBossHpWrap').hidden=false;
+  const boss=$('runnerBoss');
+  const portal=$('runnerBossPortal');
+  portal.hidden=false;
+  portal.classList.remove('portal-opening');
+  boss.hidden=false;
+  boss.classList.remove('boss-emerging');
+  // Restart CSS entrance animation for each new encounter.
+  void portal.offsetWidth;
+  portal.classList.add('portal-opening');
+  boss.classList.add('boss-emerging');
+  $('runnerBossHpWrap').hidden=true;
   $('runnerStage').classList.add('boss-active');
   updateBossHp();
-  bossMessage('산타 보스 등장! 장애물을 피하고 황금별 10개를 모아라!',now);
+}
+function updateBossEntrance(now){
+  if(!game.bossEntering)return false;
+  if(game.clock<game.bossEntranceUntil)return true;
+  game.bossEntering=false;
+  $('runnerBossPortal').hidden=true;
+  $('runnerBossPortal').classList.remove('portal-opening');
+  $('runnerBoss').classList.remove('boss-emerging');
+  $('runnerBossHpWrap').hidden=false;
+  game.spawnAt=game.clock+1.1;
+  game.itemSpawnAt=game.clock+1.6;
+  bossMessage('포탈에서 산타 보스 등장! 황금별 10개를 모아라!',now);
+  return true;
 }
 function endBossBattle(now){
   game.bossActive=false;
+  game.bossEntering=false;
+  $('runnerBossPortal').hidden=true;
+  $('runnerBossPortal').classList.remove('portal-opening');
+  $('runnerBoss').classList.remove('boss-emerging');
   game.bossClears++;
   game.bossNextAt=game.clock+48;
   game.spawnAt=game.clock+2.0;
@@ -219,6 +247,7 @@ function gameFrame(now){
   game.clock+=dt;
   if(!game.bossActive&&!game.bossWarningActive&&game.clock>=game.bossNextAt)startBossWarning();
   if(updateBossWarning(now))return;
+  if(updateBossEntrance(now))return;
   game.points+=15*dt;
   // Longer flight (about 1.05 seconds) with a ceiling on small screens.
   game.vy-=1450*dt;
@@ -302,7 +331,11 @@ function finishGame(message='게임 종료'){
   preview.srcObject=null;
   $('runnerObstacles').replaceChildren();
   game.bossWarningActive=false;
+  game.bossEntering=false;
   $('runnerBossWarning').hidden=true;
+  $('runnerBossPortal').hidden=true;
+  $('runnerBossPortal').classList.remove('portal-opening');
+  $('runnerBoss').classList.remove('boss-emerging');
   clearBossItems();
   $('runnerBoss').hidden=true;
   $('runnerBossHpWrap').hidden=true;
@@ -326,7 +359,10 @@ function toggleGame(){
   game.bossActive=false;game.bossHp=10000;game.bossMaxHp=10000;
   game.bossNextAt=25;game.itemSpawnAt=0;game.bossStars=0;game.bossClears=0;
   game.bossMessageUntil=0;game.bossWarningActive=false;game.bossWarningUntil=0;
+  game.bossEntering=false;game.bossEntranceUntil=0;
   $('runnerBossWarning').hidden=true;
+  $('runnerBossPortal').hidden=true;
+  $('runnerBossPortal').classList.remove('portal-opening');
   clearBossItems();
   game.y=0;game.vy=0;game.lastJumpAt=0;game.lastHudAt=0;
   game.flashUntil=0;game.closedLast=!!st.closed;
@@ -338,6 +374,7 @@ function toggleGame(){
   player.style.bottom='var(--runner-ground)';
   $('runnerHeroName').textContent=runnerSkinNames[game.skin];
   $('runnerBoss').hidden=true;
+  $('runnerBoss').classList.remove('boss-emerging');
   $('runnerBossHpWrap').hidden=true;
   $('runnerBossMessage').hidden=true;
   $('runnerStage').classList.remove('boss-active');
